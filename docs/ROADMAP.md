@@ -102,6 +102,37 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [ ] Modelos de issue e de pull request
 - [ ] Documento de segurança (como reportar falhas) e de decisões (`docs/DECISIONS.md`)
 
+## Comparativo com apps similares
+
+Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada produto (site, README do GitHub). Nenhum código foi lido e nenhuma lista de caminhos foi copiada (regra clean-room). "—" = a página oficial não informa; não é o mesmo que "não tem". Os pagos escolhidos são os dois mais conhecidos: CleanMyMac e DaisyDisk. Para o MacDoctor, a tabela indica o marco do roadmap em que cada função entra.
+
+| | MacDoctor | OnyX | Pearcleaner | AppCleaner | CleanMyMac | DaisyDisk |
+|---|---|---|---|---|---|---|
+| Preço | grátis | grátis (doação) | grátis | grátis (doação) | pago, "a partir de US$ 3,33/mês" | US$ 9,99, pagamento único |
+| Código aberto | sim, Apache-2.0 | — | código disponível, Apache-2.0 + Commons Clause (proíbe uso comercial) | — | — | — |
+| Mapa de uso do disco | texto/JSON (M1, pronto); gráfico (M6) | — | — | — | — | sim (anéis), inclusive discos externos, de rede e nuvem |
+| Explica "Dados do Sistema" e snapshots | M1b (só diagnóstico) | — | — | — | — | sim, mostra "System Data" e gerencia snapshots |
+| Limpeza de caches/logs | sugere (regras); Lixeira no M3 | sim | — | — | sim | — |
+| Desinstalar apps com sobras | só detecta sobras, com `review` (M2) | sim | sim (função principal) | sim (função principal) | sim | — |
+| Manutenção do sistema (scripts, índices) | fora de escopo | sim (função principal) | — | — | sim ("Smart Care") | — |
+| Malware | fora de escopo | — | — | — | sim | — |
+| Arquivos grandes/antigos | M4 (`cold`, com data de último uso do Spotlight) | — | — | — | sim, também duplicados | — |
+| **Mover arquivos frios para o NAS** com conferência de hash | **M4** | — | — | — | — | — |
+| Como apaga | nunca sozinho; Lixeira com `--dry-run` por padrão (M3) | — | — | lista para revisar e depois apaga | — | revisão manual; apaga **permanentemente** |
+| Linha de comando | sim (é a base) | — | sim | — | — | — |
+| Helper privilegiado / `sudo` | não (fora de escopo) | — | sim, para pastas do sistema | — | — | pode escanear como administrador |
+| Distribuição | código-fonte; app notarizado no M7 | DMG direto | GitHub e Homebrew | ZIP direto | DMG direto, notarizado | Mac App Store e download direto |
+| macOS mínimo | 13 | uma versão para cada macOS (5.1.3 para macOS 27, só Apple Silicon) | 13 | 10.10 ou mais novo, conforme a versão | 11 | 10.13 |
+| Observação | — | — | README diz que o desenvolvimento está pausado desde o fim de 2025 | — | página de compra não pôde ser lida; modelo de cobrança não confirmado | — |
+
+**Onde o MacDoctor se diferencia:** código aberto com licença permissiva (Pearcleaner proíbe uso comercial); motor somente leitura e auditável, com regras declarativas e fonte registrada por regra (`docs/SOURCES.md`); nada é apagado de forma permanente, só via Lixeira; sem helper privilegiado; CLI com saída JSON; e o fluxo de arquivar no NAS com hash conferido, que nenhum dos cinco anuncia.
+
+**O que os outros fazem e o MacDoctor não planeja:** manutenção do sistema (OnyX), malware e otimização de memória (CleanMyMac; ver "Fora de escopo"), desinstalador completo (AppCleaner, Pearcleaner). O MacDoctor só detecta sobras de apps, sempre com risco `review`.
+
+**Ideias de funcionalidade a avaliar** (vindas só da descrição pública, não da implementação): mapa de disco que inclua discos externos e de rede (DaisyDisk); detecção de arquivos duplicados (CleanMyMac). Nenhuma entra no roadmap sem decisão registrada em `logs/DECISIONS.md`.
+
+**Fontes abertas:** <https://www.titanium-software.fr/en/onyx.html> · <https://github.com/alienator88/Pearcleaner> (só o README) · <https://freemacsoft.net/appcleaner/> · <https://macpaw.com/cleanmymac> (a página de compra, <https://macpaw.com/store/cleanmymac>, retornou HTTP 403) · <https://daisydiskapp.com/>
+
 ## Fora de escopo (por ora)
 
 - Antimalware
