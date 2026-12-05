@@ -1,0 +1,74 @@
+[
+  {
+    "id": "user-caches",
+    "title": "Caches de apps do usuário",
+    "path": "~/Library/Caches",
+    "risk": "regenerable",
+    "action": "trash",
+    "note": "Apps recriam sob demanda; o primeiro uso depois pode ser mais lento."
+  },
+  {
+    "id": "user-logs",
+    "title": "Logs de apps do usuário",
+    "path": "~/Library/Logs",
+    "risk": "regenerable",
+    "action": "trash",
+    "note": null
+  },
+  {
+    "id": "xcode-derived-data",
+    "title": "Xcode DerivedData",
+    "path": "~/Library/Developer/Xcode/DerivedData",
+    "risk": "regenerable",
+    "action": "trash",
+    "note": "Artefatos de build; o Xcode recompila quando necessário."
+  },
+  {
+    "id": "xcode-ios-device-support",
+    "title": "Xcode iOS DeviceSupport",
+    "path": "~/Library/Developer/Xcode/iOS DeviceSupport",
+    "risk": "regenerable",
+    "action": "trash",
+    "note": "Símbolos de dispositivos; baixados de novo ao conectar o aparelho."
+  },
+  {
+    "id": "coresimulator-devices",
+    "title": "Simuladores do Xcode",
+    "path": "~/Library/Developer/CoreSimulator/Devices",
+    "risk": "review",
+    "action": "inspect",
+    "note": "Podem conter dados de apps de teste; prefira `xcrun simctl delete unavailable`."
+  },
+  {
+    "id": "ios-backups",
+    "title": "Backups locais de iPhone/iPad",
+    "path": "~/Library/Application Support/MobileSync/Backup",
+    "risk": "review",
+    "action": "archive",
+    "note": "Candidato a mover para o NAS; não são recriáveis."
+  },
+  {
+    "id": "downloads",
+    "title": "Pasta Downloads",
+    "path": "~/Downloads",
+    "risk": "review",
+    "action": "archive",
+    "note": "Arquivos do usuário; o usuário decide caso a caso."
+  },
+  {
+    "id": "trash",
+    "title": "Lixeira",
+    "path": "~/.Trash",
+    "risk": "review",
+    "action": "inspect",
+    "note": "Esvaziar é decisão do usuário."
+  },
+  {
+    "id": "docker-desktop-data",
+    "title": "Dados do Docker Desktop",
+    "path": "~/Library/Containers/com.docker.docker",
+    "risk": "review",
+    "action": "inspect",
+    "note": "Use `docker system df` e `docker system prune` em vez de apagar a pasta."
+  }
+]

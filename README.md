@@ -1,0 +1,30 @@
+# MacDoctor
+
+Diagnóstico de disco para macOS, open source e **somente leitura**: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. O app não apaga nem move nada sozinho.
+
+> Status: esqueleto inicial (CLI + motor). Veja `docs/ROADMAP.md` para o roadmap.
+
+## Uso
+
+```
+swift run macdoctor diagnose
+swift run macdoctor diagnose --json
+swift run macdoctor scan ~/Library/Caches
+```
+
+Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.
+
+## Estrutura
+
+- `Sources/MacDoctorCore`: motor (regras, validação de segurança, scanner).
+- `Sources/MacDoctorCore/Resources/rules.json`: regras declarativas.
+- `Sources/macdoctor`: CLI.
+- `docs/SOURCES.md`: como cada regra foi verificada (projeto clean-room).
+
+## Contribuindo com regras
+
+Cada regra nova em `rules.json` precisa de uma entrada em `docs/SOURCES.md` explicando como foi verificada. Não use código nem listas de caminhos de apps comerciais.
+
+## Licença
+
+A definir.
