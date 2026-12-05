@@ -8,3 +8,7 @@
 
 ## 2026-12-05 10:52 America/Campo_Grande — LICENSE
 - Adicionado `LICENSE` (Apache-2.0) na raiz; README, CLAUDE.md e ROADMAP atualizados.
+
+## 2026-12-05 11:14 America/Campo_Grande — CI e SOURCES
+- Adicionado `.github/workflows/ci.yml`.
+- `docs/SOURCES.md` preenchido, com legenda de status (verificada/parcial/pendente).
