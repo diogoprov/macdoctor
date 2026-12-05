@@ -1,0 +1,22 @@
+# Build e testes em runner macOS a cada push e pull request (M0).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versão do Swift
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Testes
+        run: swift test
