@@ -4,8 +4,8 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 ## M0 — Fundação
 
-- [ ] `swift build` e `swift test` verdes no macOS
-- [ ] Conferir `macdoctor diagnose` contra `du -sk` nas pastas das regras
+- [x] `swift build` e `swift test` verdes no macOS
+- [x] Conferir `macdoctor diagnose` contra `du -sk` nas pastas das regras
 - [ ] Preencher `docs/SOURCES.md` para as 9 regras (como cada uma foi verificada)
 - [ ] Escolher a licença (MIT ou Apache-2.0) e adicionar `LICENSE`
 - [ ] Integração contínua: workflow de GitHub Actions em runner macOS rodando build e testes
@@ -15,7 +15,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 ## M1 — Motor de análise
 
-- [ ] `macdoctor tree <caminho> --depth N` (texto e `--json`), estilo Space Lens
+- [x] `macdoctor tree <caminho> --depth N` (texto e `--json`), estilo Space Lens
 - [ ] Hardlinks e clones APFS sem contagem dupla
 - [ ] Espaço "purgeable" e snapshots locais do Time Machine no relatório
 - [ ] Varredura concorrente, com progresso e cancelamento

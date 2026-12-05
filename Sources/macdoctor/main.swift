@@ -7,6 +7,7 @@ macdoctor — diagnóstico de disco do Mac (somente leitura)
 USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
   macdoctor scan <caminho> [--json]
+  macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
 
 O app não apaga nem move nada.
 """
@@ -70,6 +71,44 @@ case "scan":
         printJSON(result)
     } else {
         print("\(bytesString(result.bytes)) em \(result.fileCount) arquivos (\(result.unreadable) ilegíveis)")
+    }
+
+case "tree":
+    var depth = 1
+    if let i = args.firstIndex(of: "--depth") {
+        guard args.indices.contains(i + 1), let n = Int(args[i + 1]), n >= 0 else {
+            fail("--depth exige um inteiro >= 0")
+        }
+        depth = n
+        args.removeSubrange(i...(i + 1))
+    }
+    guard args.count >= 2 else { fail(usage) }
+    // realpath resolve symlinks: uma raiz que é link para pasta seria medida como vazia.
+    // (Não usar URL.resolvingSymlinksInPath: ele tira o /private de /private/tmp, e o caminho
+    // da raiz ficaria diferente do caminho dos filhos no JSON.)
+    guard let real = realpath(args[1], nil) else { fail("Caminho não existe: \(args[1])") }
+    let url = URL(fileURLWithPath: String(cString: real))
+    free(real)
+    var isDir: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
+        fail("Não é uma pasta: \(url.path)")
+    }
+    let root = Tree.build(at: url, depth: depth)
+    if wantsJSON {
+        printJSON(root)
+    } else {
+        func show(_ node: TreeNode, indent: String) {
+            let label = indent.isEmpty ? url.path : node.name
+            // Sem a marca, uma pasta ilegível apareceria como "Zero KB", igual a uma vazia.
+            let mark = node.unreadable > 0 ? "  [\(node.unreadable) ilegíveis]" : ""
+            print("\(bytesString(node.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(indent)\(label)\(mark)")
+            node.children.forEach { show($0, indent: indent + "  ") }
+        }
+        show(root, indent: "")
+        print("\n\(root.fileCount) arquivos")
+        if root.unreadable > 0 {
+            print("Aviso: \(root.unreadable) itens não puderam ser lidos (os totais ficam subestimados). Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
+        }
     }
 
 default:

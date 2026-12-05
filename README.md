@@ -10,6 +10,8 @@ Diagnóstico de disco para macOS, open source e **somente leitura**: mostra o qu
 swift run macdoctor diagnose
 swift run macdoctor diagnose --json
 swift run macdoctor scan ~/Library/Caches
+swift run macdoctor tree ~/Library --depth 2
+swift run macdoctor tree ~/Library --depth 2 --json
 ```
 
 Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.

@@ -5,13 +5,9 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: a defini
 
 ## Estado atual
 
-O esqueleto foi escrito **sem compilar** (autor sem toolchain Swift). **Primeira tarefa:**
-
-1. `swift build` → corrigir erros de compilação.
-2. `swift test` → todos os testes verdes.
-3. `swift run macdoctor diagnose` → conferir os tamanhos com `du -sk` (tolerância: mesma ordem de grandeza; `du` e o espaço alocado do APFS divergem um pouco).
-
-Não adicione funcionalidades antes disso.
+- M0: build e testes verdes; `diagnose` confere com `du -sk` (2026-12-05). Faltam `docs/SOURCES.md`, licença, CI e checagem do nome.
+- M1: `macdoctor tree` pronto (item 2 do roadmap). Próximo: hardlinks e clones APFS (item 3).
+- Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
 
@@ -21,7 +17,7 @@ Não adicione funcionalidades antes disso.
 
 **Segurança.**
 - O motor é somente leitura. Nenhuma função do `MacDoctorCore` apaga, move ou escreve em pastas do usuário.
-- Todo caminho passa por `Safety.validate` (dentro de `$HOME`, fora das pastas protegidas, symlinks resolvidos).
+- Todo caminho de regra ou de ação passa por `Safety.validate` (dentro de `$HOME`, fora das pastas protegidas, symlinks resolvidos). Comandos que só medem (`scan`, `tree`) aceitam qualquer caminho; ver `logs/DECISIONS.md`.
 - Quando houver ações: padrão é `--dry-run`; apagar = `FileManager.trashItem` (Lixeira), nunca `removeItem`; mover ao NAS = copiar → conferir SHA-256 → só então mandar o original à Lixeira.
 - Sem helper privilegiado nem `sudo` no MVP.
 
@@ -48,4 +44,5 @@ swift build
 swift test
 swift run macdoctor diagnose [--json] [--rules arquivo.json]
 swift run macdoctor scan <caminho> [--json]
+swift run macdoctor tree <caminho> [--depth N] [--json]
 ```
