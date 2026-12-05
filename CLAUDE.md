@@ -1,11 +1,11 @@
 # MacDoctor — instruções para o Claude Code
 
 App open source (Swift) para diagnosticar o Mac, apontar pastas para apagar e sugerir arquivos para mover ao NAS.
-Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: a definir (MIT ou Apache-2.0).
+Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2.0 (`LICENSE`).
 
 ## Estado atual
 
-- M0: build e testes verdes; `diagnose` confere com `du -sk` (2026-12-05). Faltam `docs/SOURCES.md`, licença, CI e checagem do nome.
+- M0: build e testes verdes; `diagnose` confere com `du -sk` (2026-12-05). Licença Apache-2.0 adicionada. Faltam `docs/SOURCES.md`, CI e checagem do nome.
 - M1: `macdoctor tree` pronto (item 2 do roadmap). Próximo: hardlinks e clones APFS (item 3).
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 

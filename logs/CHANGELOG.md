@@ -5,3 +5,6 @@
 - Novo `Sources/MacDoctorCore/Tree.swift` (`Tree.build`, `TreeNode`) e comando `macdoctor tree` em `Sources/macdoctor/main.swift`.
 - Testes `TreeTests` em `Tests/MacDoctorCoreTests/MacDoctorCoreTests.swift`.
 - Criada a pasta `logs/` com este arquivo e `DECISIONS.md`.
+
+## 2026-12-05 10:52 America/Campo_Grande — LICENSE
+- Adicionado `LICENSE` (Apache-2.0) na raiz; README, CLAUDE.md e ROADMAP atualizados.

@@ -7,7 +7,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 - [x] `swift build` e `swift test` verdes no macOS
 - [x] Conferir `macdoctor diagnose` contra `du -sk` nas pastas das regras
 - [ ] Preencher `docs/SOURCES.md` para as 9 regras (como cada uma foi verificada)
-- [ ] Escolher a licença (MIT ou Apache-2.0) e adicionar `LICENSE`
+- [x] Escolher a licença (MIT ou Apache-2.0) e adicionar `LICENSE`
 - [ ] Integração contínua: workflow de GitHub Actions em runner macOS rodando build e testes
 - [ ] Confirmar que o nome "MacDoctor" não colide com projeto existente (ou renomear)
 

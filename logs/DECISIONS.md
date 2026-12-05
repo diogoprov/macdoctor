@@ -19,3 +19,8 @@
 - Esclarecimento: o `scan` já aceitava qualquer caminho antes desta mudança; a ressalva no CLAUDE.md registra uma prática existente e a estende ao `tree`.
 - Unidades: o texto usa `ByteCountFormatter` (KB decimal, 1000 bytes); `du -sk` usa KiB (1024 bytes). Para comparar, use `--json` (bytes) dividido por 1024.
 - Adiado para o item 3: unificar o laço do `Tree` com o do `Scanner.size`. Quando houver deduplicação de hardlinks, ela precisa ser feita uma vez para a árvore inteira, ou a soma dos filhos deixará de fechar com o pai.
+
+## 2026-12-05 10:52 America/Campo_Grande — Licença Apache-2.0 e repositório público
+- Escolhida a Apache-2.0 em vez da MIT, por decisão do autor: concessão explícita de patentes pelos contribuidores, termos de contribuição definidos (seção 5, útil para a regra clean-room), cláusula que não concede uso do nome/marca, e é a licença do Swift. Custo aceito: texto mais longo, arquivo `NOTICE` e marcação de arquivos modificados para quem redistribui; incompatível com GPLv2 (irrelevante para o projeto).
+- Texto obtido da API de licenças do GitHub (`gh api licenses/apache-2.0`), sem alteração. Não foi criado arquivo `NOTICE`.
+- Repositório `diogoprov/macdoctor` tornado público após a licença.

@@ -29,4 +29,4 @@ Cada regra nova em `rules.json` precisa de uma entrada em `docs/SOURCES.md` expl
 
 ## Licença
 
-A definir.
+[Apache License 2.0](LICENSE). Contribuições enviadas ao projeto entram sob a mesma licença (seção 5).
