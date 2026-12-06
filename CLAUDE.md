@@ -5,8 +5,8 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 
 ## Estado atual
 
-- M0: build e testes verdes; `diagnose` confere com `du -sk` (2026-12-05). Licença Apache-2.0 adicionada. Faltam `docs/SOURCES.md`, CI e checagem do nome.
-- M1: `macdoctor tree` pronto (item 2 do roadmap). Próximo: hardlinks e clones APFS (item 3).
+- M0: build, testes, licença Apache-2.0, `docs/SOURCES.md` e CI prontos (CI verde no `main`). Abertos: 3 regras parciais e 1 pendente no SOURCES, e decidir se o nome "MacDoctor" fica (há outros repositórios com o mesmo nome).
+- M1: `macdoctor tree` (item 2) e hardlinks sem contagem dupla (item 3) prontos; `scan` e `tree` batem exatamente com `du -sk`. Próximo: espaço purgeable e snapshots locais (item 4).
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis

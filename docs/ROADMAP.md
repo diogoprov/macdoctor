@@ -6,9 +6,9 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 - [x] `swift build` e `swift test` verdes no macOS
 - [x] Conferir `macdoctor diagnose` contra `du -sk` nas pastas das regras
-- [ ] Preencher `docs/SOURCES.md` para as 9 regras (como cada uma foi verificada)
+- [x] Preencher `docs/SOURCES.md` para as 9 regras (como cada uma foi verificada); restam 3 parciais e 1 pendente
 - [x] Escolher a licença (MIT ou Apache-2.0) e adicionar `LICENSE`
-- [ ] Integração contínua: workflow de GitHub Actions em runner macOS rodando build e testes
+- [x] Integração contínua: workflow de GitHub Actions em runner macOS rodando build e testes
 - [ ] Confirmar que o nome "MacDoctor" não colide com projeto existente (ou renomear)
 
 **Pronto quando:** CI verde num repositório novo e nenhuma regra com status "pendente".
@@ -16,7 +16,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 ## M1 — Motor de análise
 
 - [x] `macdoctor tree <caminho> --depth N` (texto e `--json`), estilo Space Lens
-- [ ] Hardlinks e clones APFS sem contagem dupla
+- [x] Hardlinks e clones APFS sem contagem dupla (hardlinks contam uma vez; clones contam inteiros, como no `du`; ver `logs/DECISIONS.md`)
 - [ ] Espaço "purgeable" e snapshots locais do Time Machine no relatório
 - [ ] Varredura concorrente, com progresso e cancelamento
 - [ ] Lista de exclusões do usuário (arquivo de configuração em `~/.config/macdoctor/`)

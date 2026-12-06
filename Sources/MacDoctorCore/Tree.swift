@@ -23,16 +23,22 @@ public enum Tree {
 
     /// Mapa de `url` até `depth` níveis de pastas. Somente leitura.
     /// Abaixo da profundidade pedida, cada pasta é somada inteira com `Scanner.size`,
-    /// então o total da raiz é o mesmo de `Scanner.size(of: url)` (mesmas regras: symlinks ignorados).
+    /// então o total da raiz é o mesmo de `Scanner.size(of: url)` (mesmas regras: symlinks ignorados,
+    /// hardlinks contados uma vez). Um arquivo com hardlinks em duas pastas conta na primeira
+    /// visitada, então a soma dos filhos continua igual ao total do pai.
     public static func build(at url: URL, depth: Int) -> TreeNode {
+        var seen = Set<AnyHashable>()
+        return build(at: url, depth: depth, seen: &seen)
+    }
+
+    private static func build(at url: URL, depth: Int, seen: inout Set<AnyHashable>) -> TreeNode {
         guard depth > 0 else {
-            let scan = Scanner.size(of: url)
+            let scan = Scanner.size(of: url, seen: &seen)
             return TreeNode(name: url.lastPathComponent, path: url.path, bytes: scan.bytes,
                             fileCount: scan.fileCount, unreadable: scan.unreadable, children: [])
         }
 
-        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey,
-                                      .isDirectoryKey, .isSymbolicLinkKey]
+        let keys = Scanner.fileKeys
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: url, includingPropertiesForKeys: keys, options: [])
         else {
@@ -53,8 +59,8 @@ public enum Tree {
             }
             if values.isSymbolicLink == true { continue }
             if values.isDirectory == true {
-                children.append(build(at: entry, depth: depth - 1))
-            } else if values.isRegularFile == true {
+                children.append(build(at: entry, depth: depth - 1, seen: &seen))
+            } else if values.isRegularFile == true, Scanner.isFirstSighting(values, seen: &seen) {
                 looseBytes += Int64(values.totalFileAllocatedSize ?? 0)
                 looseCount += 1
             }
