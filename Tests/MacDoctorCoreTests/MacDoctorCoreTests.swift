@@ -66,6 +66,24 @@ final class ScannerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(result.bytes, 10_000)
         XCTAssertEqual(result.unreadable, 0)
     }
+
+    /// Item 3 do roadmap: como o `du`, cada arquivo com hardlinks conta uma vez só.
+    func testHardlinkCountedOnce() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macdoctor-hardlink-\(UUID().uuidString)")
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+
+        let file = dir.appendingPathComponent("a.bin")
+        try Data(repeating: 1, count: 50_000).write(to: file)
+        let single = Scanner.size(of: dir)
+        try fm.linkItem(at: file, to: dir.appendingPathComponent("sub/a-link.bin"))
+
+        let result = Scanner.size(of: dir)
+        XCTAssertEqual(result.bytes, single.bytes)
+        XCTAssertEqual(result.fileCount, 1)
+    }
 }
 
 final class TreeTests: XCTestCase {
@@ -141,6 +159,27 @@ final class TreeTests: XCTestCase {
         let aPath = try? XCTUnwrap(root.children.first { $0.name == "a" }?.path)
         XCTAssertEqual(aPath.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() },
                        dir.appendingPathComponent("a").resolvingSymlinksInPath())
+    }
+
+    /// Hardlink entre pastas irmãs: conta uma vez na árvore inteira, então a soma dos filhos
+    /// continua fechando com o pai e o total continua igual ao do `Scanner`.
+    func testHardlinkAcrossFoldersCountedOnceInWholeTree() throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir.appendingPathComponent("x"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: dir.appendingPathComponent("y"), withIntermediateDirectories: true)
+        let big = dir.appendingPathComponent("x/big.bin")
+        try Data(repeating: 1, count: 50_000).write(to: big)
+        try fm.linkItem(at: big, to: dir.appendingPathComponent("y/big-link.bin"))
+        try fm.linkItem(at: big, to: dir.appendingPathComponent("a/b/big-link2.bin"))
+
+        let flat = Scanner.size(of: dir)
+        XCTAssertEqual(flat.fileCount, 5, "4 da fixture + big.bin uma vez")
+        for depth in 0...4 {
+            let root = Tree.build(at: dir, depth: depth)
+            assertChildrenSumToParent(root)
+            XCTAssertEqual(root.bytes, flat.bytes, "depth \(depth)")
+            XCTAssertEqual(root.fileCount, flat.fileCount, "depth \(depth)")
+        }
     }
 
     func testUnreadableFolderIsCountedNotSilentlyEmpty() throws {
