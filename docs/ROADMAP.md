@@ -20,8 +20,9 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 - [ ] Espaço "purgeable" e snapshots locais do Time Machine no relatório
 - [ ] Varredura concorrente, com progresso e cancelamento
 - [ ] Lista de exclusões do usuário (arquivo de configuração em `~/.config/macdoctor/`)
+- [ ] Discos externos e de rede: `macdoctor volumes` lista os volumes montados (interno, externo, rede) com capacidade e uso; `tree` e `scan` em `/Volumes/...` não atravessam para outro volume e informam quando o volume é de rede (lento; identificador de arquivo pode faltar)
 
-**Pronto quando:** soma dos filhos == total do pai; totais batem com `du -sk` (tolerância documentada); a versão concorrente dá o mesmo total que a sequencial e é mais rápida em `~/Library`.
+**Pronto quando:** soma dos filhos == total do pai; totais batem com `du -sk` (tolerância documentada); a versão concorrente dá o mesmo total que a sequencial e é mais rápida em `~/Library`; `tree` num volume externo bate com `du -skx` e não entra em outro volume montado dentro dele.
 
 ## M1b — Diagnóstico de "Dados do Sistema" (somente leitura)
 
@@ -62,8 +63,10 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [ ] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
 - [ ] Manifesto JSON de tudo que foi movido e comando `restore`
 - [ ] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
+- [ ] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também liberam pouco, e como identificá-los fica a verificar antes da implementação
+- [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`
 
-**Pronto quando:** uma cópia interrompida nunca apaga o original, e `restore` devolve os arquivos com hash idêntico.
+**Pronto quando:** uma cópia interrompida nunca apaga o original, e `restore` devolve os arquivos com hash idêntico; num teste com cópias, hardlinks e arquivos de mesmo tamanho e conteúdo diferente, `dupes` agrupa só as cópias reais.
 
 ## M5 — Diagnóstico do sistema
 
@@ -110,13 +113,13 @@ Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada
 |---|---|---|---|---|---|---|
 | Preço | grátis | grátis (doação) | grátis | grátis (doação) | pago, "a partir de US$ 3,33/mês" | US$ 9,99, pagamento único |
 | Código aberto | sim, Apache-2.0 | — | código disponível, Apache-2.0 + Commons Clause (proíbe uso comercial) | — | — | — |
-| Mapa de uso do disco | texto/JSON (M1, pronto); gráfico (M6) | — | — | — | — | sim (anéis), inclusive discos externos, de rede e nuvem |
+| Mapa de uso do disco | texto/JSON (M1, pronto); discos externos e de rede (M1); gráfico (M6) | — | — | — | — | sim (anéis), inclusive discos externos, de rede e nuvem |
 | Explica "Dados do Sistema" e snapshots | M1b (só diagnóstico) | — | — | — | — | sim, mostra "System Data" e gerencia snapshots |
 | Limpeza de caches/logs | sugere (regras); Lixeira no M3 | sim | — | — | sim | — |
 | Desinstalar apps com sobras | só detecta sobras, com `review` (M2) | sim | sim (função principal) | sim (função principal) | sim | — |
 | Manutenção do sistema (scripts, índices) | fora de escopo | sim (função principal) | — | — | sim ("Smart Care") | — |
 | Malware | fora de escopo | — | — | — | sim | — |
-| Arquivos grandes/antigos | M4 (`cold`, com data de último uso do Spotlight) | — | — | — | sim, também duplicados | — |
+| Arquivos grandes/antigos | M4 (`cold`, com data de último uso do Spotlight); duplicados (M4, `dupes`) | — | — | — | sim, também duplicados | — |
 | **Mover arquivos frios para o NAS** com conferência de hash | **M4** | — | — | — | — | — |
 | Como apaga | nunca sozinho; Lixeira com `--dry-run` por padrão (M3) | — | — | lista para revisar e depois apaga | — | revisão manual; apaga **permanentemente** |
 | Linha de comando | sim (é a base) | — | sim | — | — | — |
@@ -129,7 +132,7 @@ Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada
 
 **O que os outros fazem e o MacDoctor não planeja:** manutenção do sistema (OnyX), malware e otimização de memória (CleanMyMac; ver "Fora de escopo"), desinstalador completo (AppCleaner, Pearcleaner). O MacDoctor só detecta sobras de apps, sempre com risco `review`.
 
-**Ideias de funcionalidade a avaliar** (vindas só da descrição pública, não da implementação): mapa de disco que inclua discos externos e de rede (DaisyDisk); detecção de arquivos duplicados (CleanMyMac). Nenhuma entra no roadmap sem decisão registrada em `logs/DECISIONS.md`.
+**Ideias vindas do comparativo** (só da descrição pública, não da implementação), incluídas no roadmap em 2026-12-06 (ver `logs/DECISIONS.md`): mapa de disco com discos externos e de rede, inspirado no DaisyDisk (M1); detecção de arquivos duplicados, inspirada no CleanMyMac (M4).
 
 **Fontes abertas:** <https://www.titanium-software.fr/en/onyx.html> · <https://github.com/alienator88/Pearcleaner> (só o README) · <https://freemacsoft.net/appcleaner/> · <https://macpaw.com/cleanmymac> (a página de compra, <https://macpaw.com/store/cleanmymac>, retornou HTTP 403) · <https://daisydiskapp.com/>
 
