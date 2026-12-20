@@ -52,6 +52,14 @@
 - **M1b:** o item de snapshots/purgeable do `macdoctor system` deve reaproveitar `Space.report`, sem duplicar a medição (anotado no ROADMAP).
 - Rodar `tmutil` a partir do `MacDoctorCore` mantém o motor somente leitura: `listlocalsnapshots` só lista.
 
+## 2026-12-20 10:09 America/Campo_Grande — M0 fechado: nome mantido e regras parciais resolvidas
+- **Nome:** "MacDoctor" fica, por decisão do autor, apesar dos outros repositórios com o mesmo nome no GitHub (busca de 2026-12-05). Não foi achada marca registrada ativa.
+- **user-logs:** risco `regenerable` → `review` (ação `trash` mantida). A Apple só documenta o que a pasta guarda; nada diz que apagar é seguro. Rejeitado: procurar fonte para manter `regenerable`.
+- **xcode-derived-data:** continua `regenerable`/`trash`. A ajuda do Xcode, lida no navegador (exige JavaScript), diz que a pasta "can be re-created at any time from your source files". Nota da regra ajustada ao que a página diz.
+- **trash:** verificada por observação própria com `FileManager.trashItem`, que devolveu um caminho em `~/.Trash/`. Só um arquivo de teste foi criado e removido.
+- **xcode-ios-device-support:** removida do `rules.json`, por decisão do autor: a pasta não existe neste Mac e nenhuma fonte oficial foi achada. Pode voltar com fonte.
+- Com isso o critério do M0 ("CI verde e nenhuma regra pendente") passa.
+
 ## 2026-12-20 10:47 America/Campo_Grande — Item 4b: `macdoctor system` (M1b)
 - **Dois níveis.** (1) Container APFS do `/`: uso de cada volume (`diskutil info -plist /` para achar o container; `diskutil apfs list -plist` para os volumes), mais "fora dos volumes" (uso do container − soma dos volumes, ~0,2 GB), para que a soma feche. (2) Volume de dados (papel "Data"): áreas medidas + "não atribuído" (uso do volume − soma das áreas), que por construção fecha com o uso do volume.
 - **Áreas:** `/Users`, `/Applications`, `/Library`, `/System/Volumes/Data/System`, `/usr/local`, `/opt`, `/private/var`. Todas ficam no volume de dados e não se sobrepõem. Escolhidas porque têm fonte para o texto "o que é" (guia de sistema de arquivos da Apple, `man hier`, `/usr/share/firmlinks`, `brew`). `/private/tmp`, `/private/etc`, `.Spotlight-V100`, `.DocumentRevisions-V100` e outras ficam em "não atribuído".
