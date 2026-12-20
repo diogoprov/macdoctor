@@ -16,6 +16,7 @@ swift run macdoctor space          # por que o Finder e o df mostram espaço liv
 swift run macdoctor space --json
 swift run macdoctor system         # para onde vai "Dados do Sistema" (leva cerca de 15 a 30 segundos)
 swift run macdoctor system --json
+swift run macdoctor volumes        # discos internos, externos e de rede
 ```
 
 Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.

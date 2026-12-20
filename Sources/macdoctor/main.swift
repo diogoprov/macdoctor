@@ -10,6 +10,9 @@ USO:
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
+  macdoctor volumes [--json]                       (discos internos, externos e de rede)
+
+scan e tree não entram em outro volume montado dentro do caminho (como du -x).
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
 O app não apaga nem move nada.
@@ -79,6 +82,12 @@ func measuring<T>(_ work: (ScanProgress) -> T) -> (result: T, interrupted: Bool)
     return (result, progress.isCancelled)
 }
 
+/// Num volume de rede, avisa antes de medir (no stderr, para não misturar com o JSON).
+func warnIfNetwork(_ url: URL) {
+    guard let volume = Volumes.info(for: url), volume.kind == .network else { return }
+    writeErr("Volume de rede (\(volume.name ?? volume.path)): a medição passa pela rede e pode demorar.\n")
+}
+
 var args = Array(CommandLine.arguments.dropFirst())
 let wantsJSON = args.contains("--json")
 args.removeAll { $0 == "--json" }
@@ -116,6 +125,7 @@ case "scan":
     guard args.count >= 2 else { fail(usage) }
     let url = URL(fileURLWithPath: args[1])
     guard FileManager.default.fileExists(atPath: url.path) else { fail("Caminho não existe: \(url.path)") }
+    warnIfNetwork(url)
     let (result, interrupted) = measuring { Scanner.size(of: url, progress: $0) }
     if wantsJSON {
         printJSON(result)
@@ -144,6 +154,7 @@ case "tree":
     guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
         fail("Não é uma pasta: \(url.path)")
     }
+    warnIfNetwork(url)
     let (root, interrupted) = measuring { Tree.build(at: url, depth: depth, progress: $0) }
     if wantsJSON {
         printJSON(root)
@@ -241,6 +252,23 @@ case "system":
         }
     }
     if interrupted { exit(130) }
+
+case "volumes":
+    let volumes = Volumes.list()
+    if wantsJSON {
+        printJSON(volumes)
+    } else {
+        let kinds: [VolumeInfo.Kind: String] = [.internal: "interno", .external: "externo", .network: "rede"]
+        for v in volumes {
+            print("\(v.name ?? v.path) (\(v.path)) — \(kinds[v.kind]!), \(v.format ?? "formato desconhecido")")
+            print("  total \(bytesString(v.totalBytes)), livre \(bytesString(v.availableBytes)), ocupado \(bytesString(v.usedBytes))")
+        }
+        print("""
+
+        Ocupado = total − livre. No APFS os volumes de um mesmo disco dividem o espaço, então
+        isto inclui os outros volumes do disco (ver `macdoctor system` para o de inicialização).
+        """)
+    }
 
 default:
     print(usage)
