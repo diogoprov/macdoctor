@@ -51,3 +51,11 @@
 - **Texto ao usuário:** cita só o que foi observado (os snapshots do Time Machine aparecem como "Purgeable: Yes" no `diskutil apfs listSnapshots /System/Volumes/Data`). Não afirma que caches do sistema entram no purgeable: não verificado.
 - **M1b:** o item de snapshots/purgeable do `macdoctor system` deve reaproveitar `Space.report`, sem duplicar a medição (anotado no ROADMAP).
 - Rodar `tmutil` a partir do `MacDoctorCore` mantém o motor somente leitura: `listlocalsnapshots` só lista.
+
+## 2026-12-20 10:09 America/Campo_Grande — M0 fechado: nome mantido e regras parciais resolvidas
+- **Nome:** "MacDoctor" fica, por decisão do autor, apesar dos outros repositórios com o mesmo nome no GitHub (busca de 2026-12-05). Não foi achada marca registrada ativa.
+- **user-logs:** risco `regenerable` → `review` (ação `trash` mantida). A Apple só documenta o que a pasta guarda; nada diz que apagar é seguro. Rejeitado: procurar fonte para manter `regenerable`.
+- **xcode-derived-data:** continua `regenerable`/`trash`. A ajuda do Xcode, lida no navegador (exige JavaScript), diz que a pasta "can be re-created at any time from your source files". Nota da regra ajustada ao que a página diz.
+- **trash:** verificada por observação própria com `FileManager.trashItem`, que devolveu um caminho em `~/.Trash/`. Só um arquivo de teste foi criado e removido.
+- **xcode-ios-device-support:** removida do `rules.json`, por decisão do autor: a pasta não existe neste Mac e nenhuma fonte oficial foi achada. Pode voltar com fonte.
+- Com isso o critério do M0 ("CI verde e nenhuma regra pendente") passa.

@@ -11,9 +11,9 @@
     "id": "user-logs",
     "title": "Logs de apps do usuário",
     "path": "~/Library/Logs",
-    "risk": "regenerable",
+    "risk": "review",
     "action": "trash",
-    "note": null
+    "note": "Logs para diagnóstico (app Console); apagar perde o histórico. Decisão do usuário."
   },
   {
     "id": "xcode-derived-data",
@@ -21,15 +21,7 @@
     "path": "~/Library/Developer/Xcode/DerivedData",
     "risk": "regenerable",
     "action": "trash",
-    "note": "Artefatos de build; o Xcode recompila quando necessário."
-  },
-  {
-    "id": "xcode-ios-device-support",
-    "title": "Xcode iOS DeviceSupport",
-    "path": "~/Library/Developer/Xcode/iOS DeviceSupport",
-    "risk": "regenerable",
-    "action": "trash",
-    "note": "Símbolos de dispositivos; baixados de novo ao conectar o aparelho."
+    "note": "Índices, logs e produtos de build; a Apple diz que a pasta pode ser recriada a partir dos fontes."
   },
   {
     "id": "coresimulator-devices",
