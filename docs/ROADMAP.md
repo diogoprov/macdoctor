@@ -17,7 +17,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 - [x] `macdoctor tree <caminho> --depth N` (texto e `--json`), estilo Space Lens
 - [x] Hardlinks e clones APFS sem contagem dupla (hardlinks contam uma vez; clones contam inteiros, como no `du`; ver `logs/DECISIONS.md`)
-- [ ] Espaço "purgeable" e snapshots locais do Time Machine no relatório
+- [x] Espaço "purgeable" e snapshots locais do Time Machine no relatório (`macdoctor space`)
 - [ ] Varredura concorrente, com progresso e cancelamento
 - [ ] Lista de exclusões do usuário (arquivo de configuração em `~/.config/macdoctor/`)
 - [ ] Discos externos e de rede: `macdoctor volumes` lista os volumes montados (interno, externo, rede) com capacidade e uso; `tree` e `scan` em `/Volumes/...` não atravessam para outro volume e informam quando o volume é de rede (lento; identificador de arquivo pode faltar)
@@ -30,7 +30,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 - [ ] Tipo separado `SystemArea` (somente leitura), sem conversão para `Rule` e sem passar por nenhuma função de ação
 - [ ] Medir áreas de sistema legíveis sem privilégio (ex.: `/Library`, `/Applications`, `/opt/homebrew`; cada caminho verificado antes de entrar e registrado em `docs/SOURCES.md`)
-- [ ] Snapshots locais do Time Machine (`tmutil listlocalsnapshots /`) e espaço "purgeable"
+- [ ] Snapshots locais do Time Machine (`tmutil listlocalsnapshots /`) e espaço "purgeable": reaproveitar `Space.report` do M1, sem duplicar a medição
 - [ ] Uso do volume (ex.: `diskutil info /`) comparado com a soma do que o motor enxerga, mostrando a parte **não atribuída**
 - [ ] Para cada área: o que é, quem gerencia, e como liberar pelo método oficial (ajuste do macOS ou comando documentado), **em texto, sem executar**
 - [ ] Relatar com honestidade o que não pôde ser lido por falta de permissão
