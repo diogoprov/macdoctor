@@ -111,7 +111,10 @@ public enum SystemDiagnosis {
 
     /// Diagnóstico do volume de inicialização. Somente leitura: mede pastas e roda `diskutil`
     /// e `tmutil` só para listar. Pode levar minutos (mede `/Users` inteira).
-    public static func run(progress: (String) -> Void = { _ in }) throws -> SystemReport {
+    /// `onArea` recebe o caminho de cada área antes de medi-la; `progress` acompanha a medição
+    /// (cancelar devolve áreas com totais parciais).
+    public static func run(onArea: (String) -> Void = { _ in },
+                           progress: ScanProgress? = nil) throws -> SystemReport {
         let root = URL(fileURLWithPath: "/")
         let info = try Space.run("/usr/sbin/diskutil", ["info", "-plist", "/"])
         guard let plist = try? PropertyListSerialization.propertyList(from: Data(info.utf8), format: nil) as? [String: Any],
@@ -129,10 +132,10 @@ public enum SystemDiagnosis {
         var measured: [AreaMeasurement] = []
         // Um conjunto de hardlinks para todas as áreas: um arquivo com links em duas
         // áreas conta uma vez, como no `du` do volume inteiro.
-        var seen = Set<AnyHashable>()
+        let seen = LinkSet()
         for area in areas where FileManager.default.fileExists(atPath: area.path) {
-            progress(area.path)
-            let scan = Scanner.size(of: URL(fileURLWithPath: area.path), seen: &seen)
+            onArea(area.path)
+            let scan = Scanner.size(of: URL(fileURLWithPath: area.path), seen: seen, progress: progress)
             measured.append(AreaMeasurement(area: area, bytes: scan.bytes,
                                             fileCount: scan.fileCount, unreadable: scan.unreadable))
         }

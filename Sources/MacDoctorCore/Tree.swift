@@ -26,14 +26,16 @@ public enum Tree {
     /// então o total da raiz é o mesmo de `Scanner.size(of: url)` (mesmas regras: symlinks ignorados,
     /// hardlinks contados uma vez). Um arquivo com hardlinks em duas pastas conta na primeira
     /// visitada, então a soma dos filhos continua igual ao total do pai.
-    public static func build(at url: URL, depth: Int) -> TreeNode {
-        var seen = Set<AnyHashable>()
-        return build(at: url, depth: depth, seen: &seen)
+    /// `workers` e `progress` valem para as pastas somadas inteiras, como em `Scanner.size`.
+    public static func build(at url: URL, depth: Int, workers: Int = Scanner.defaultWorkers,
+                             progress: ScanProgress? = nil) -> TreeNode {
+        build(at: url, depth: depth, seen: LinkSet(), workers: workers, progress: progress)
     }
 
-    private static func build(at url: URL, depth: Int, seen: inout Set<AnyHashable>) -> TreeNode {
+    private static func build(at url: URL, depth: Int, seen: LinkSet, workers: Int,
+                              progress: ScanProgress?) -> TreeNode {
         guard depth > 0 else {
-            let scan = Scanner.size(of: url, seen: &seen)
+            let scan = Scanner.size(of: url, seen: seen, workers: workers, progress: progress)
             return TreeNode(name: url.lastPathComponent, path: url.path, bytes: scan.bytes,
                             fileCount: scan.fileCount, unreadable: scan.unreadable, children: [])
         }
@@ -59,13 +61,15 @@ public enum Tree {
             }
             if values.isSymbolicLink == true { continue }
             if values.isDirectory == true {
-                children.append(build(at: entry, depth: depth - 1, seen: &seen))
-            } else if values.isRegularFile == true, Scanner.isFirstSighting(values, seen: &seen) {
+                children.append(build(at: entry, depth: depth - 1, seen: seen, workers: workers,
+                                      progress: progress))
+            } else if values.isRegularFile == true, seen.isFirstSighting(values) {
                 looseBytes += Int64(values.totalFileAllocatedSize ?? 0)
                 looseCount += 1
             }
         }
         if looseCount > 0 {
+            progress?.add(ScanResult(bytes: looseBytes, fileCount: looseCount))
             children.append(TreeNode(name: looseFilesName, path: nil, bytes: looseBytes,
                                      fileCount: looseCount, unreadable: 0, children: []))
         }

@@ -328,8 +328,8 @@ extension ScannerTests {
         try Data(repeating: 1, count: 10_000).write(to: dir.appendingPathComponent("par.bin"))
         try fm.linkItem(at: dir.appendingPathComponent("par.bin"), to: dir.appendingPathComponent("par-link.bin"))
 
-        var seen = Set<AnyHashable>()
-        let result = Scanner.size(of: dir, seen: &seen)
+        let seen = LinkSet()
+        let result = Scanner.size(of: dir, seen: seen)
         XCTAssertEqual(result.fileCount, 2)
         XCTAssertEqual(seen.count, 1, "só o arquivo com hardlink é guardado")
     }
@@ -341,5 +341,85 @@ extension SystemTests {
         let c = try XCTUnwrap(SystemDiagnosis.parseAPFSContainer(Data(apfsList.utf8), reference: "disk3"))
         XCTAssertEqual(c.volumes.reduce(0) { $0 + $1.bytesInUse } + c.outsideVolumesBytes,
                        c.capacityBytes - c.freeBytes)
+    }
+}
+
+/// M1: varredura concorrente, com progresso e cancelamento.
+final class ConcurrentScanTests: XCTestCase {
+    private var dir: URL!
+
+    // 30 pastas em três níveis, cada uma com arquivos de tamanhos diferentes, uma pasta
+    // vazia, um symlink e um hardlink entre pastas distantes (o caso em que dois
+    // trabalhadores podem ver o mesmo arquivo ao mesmo tempo).
+    override func setUpWithError() throws {
+        let fm = FileManager.default
+        dir = fm.temporaryDirectory.appendingPathComponent("macdoctor-conc-\(UUID().uuidString)")
+        for a in 0..<3 {
+            for b in 0..<10 {
+                let sub = dir.appendingPathComponent("a\(a)/b\(b)")
+                try fm.createDirectory(at: sub, withIntermediateDirectories: true)
+                for f in 0..<5 {
+                    try Data(repeating: 1, count: 1_000 * (a + 1) * (b + 1) + f)
+                        .write(to: sub.appendingPathComponent("f\(f).bin"))
+                }
+            }
+        }
+        try fm.createDirectory(at: dir.appendingPathComponent("vazia"), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: dir.appendingPathComponent("link"),
+                                  withDestinationURL: dir.appendingPathComponent("a0"))
+        try fm.linkItem(at: dir.appendingPathComponent("a0/b0/f0.bin"),
+                        to: dir.appendingPathComponent("a2/b9/hardlink.bin"))
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// Critério do roadmap: a versão concorrente dá o mesmo total que a sequencial.
+    func testConcurrentMatchesSequential() {
+        let sequential = Scanner.size(of: dir, workers: 1)
+        XCTAssertEqual(sequential.fileCount, 150, "hardlink conta uma vez, symlink não conta")
+        for _ in 0..<5 {
+            XCTAssertEqual(Scanner.size(of: dir, workers: 8), sequential)
+        }
+    }
+
+    func testConcurrentTreeMatchesSequentialTree() {
+        for depth in 0...3 {
+            let sequential = Tree.build(at: dir, depth: depth, workers: 1)
+            let concurrent = Tree.build(at: dir, depth: depth, workers: 8)
+            XCTAssertEqual(concurrent.bytes, sequential.bytes, "depth \(depth)")
+            XCTAssertEqual(concurrent.fileCount, sequential.fileCount, "depth \(depth)")
+            XCTAssertEqual(concurrent.bytes, Scanner.size(of: dir, workers: 1).bytes, "depth \(depth)")
+        }
+    }
+
+    func testProgressMatchesResult() {
+        let progress = ScanProgress()
+        let result = Scanner.size(of: dir, workers: 8, progress: progress)
+        XCTAssertEqual(progress.bytes, result.bytes)
+        XCTAssertEqual(progress.fileCount, result.fileCount)
+        XCTAssertFalse(progress.isCancelled)
+    }
+
+    /// Cancelada antes de começar, a varredura para sem ler nada.
+    func testCancelledScanStops() {
+        let progress = ScanProgress()
+        progress.cancel()
+        let result = Scanner.size(of: dir, workers: 8, progress: progress)
+        XCTAssertEqual(result.fileCount, 0)
+        XCTAssertEqual(result.bytes, 0)
+    }
+
+    /// Cancelada no meio, devolve um resultado parcial (menor que o total), sem travar.
+    func testCancelMidwayReturnsPartialResult() {
+        let full = Scanner.size(of: dir, workers: 1)
+        let progress = ScanProgress()
+        progress.onDirectory = { [weak progress] in
+            if (progress?.fileCount ?? 0) >= 10 { progress?.cancel() }
+        }
+        let partial = Scanner.size(of: dir, workers: 1, progress: progress)
+        XCTAssertGreaterThanOrEqual(partial.fileCount, 10)
+        XCTAssertLessThan(partial.fileCount, full.fileCount)
     }
 }
