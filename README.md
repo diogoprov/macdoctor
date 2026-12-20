@@ -9,6 +9,7 @@ Diagnóstico de disco para macOS, open source e **somente leitura**: mostra o qu
 ```
 swift run macdoctor diagnose
 swift run macdoctor diagnose --json
+swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches
 swift run macdoctor tree ~/Library --depth 2
 swift run macdoctor tree ~/Library --depth 2 --json

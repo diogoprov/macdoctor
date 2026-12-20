@@ -1,6 +1,6 @@
 # Como cada regra foi verificada (clean-room)
 
-Preencha uma linha por regra de `rules.json`. Fontes aceitas: documentação oficial da Apple, medição própria (`du`, `fs_usage`, `tmutil`, `xcrun simctl`), documentação oficial da ferramenta (Docker, Xcode). Não use código ou listas de apps comerciais. Não registre URL que você não abriu.
+Preencha uma linha por regra de `rules.json`. Um teste (`SourcesTests`) falha se faltar linha para uma regra ou para uma área de sistema, ou se sobrar linha de regra removida. Fontes aceitas: documentação oficial da Apple, medição própria (`du`, `fs_usage`, `tmutil`, `xcrun simctl`), documentação oficial da ferramenta (Docker, Xcode). Não use código ou listas de apps comerciais. Não registre URL que você não abriu.
 
 **Status:**
 - `verificada`: o caminho foi conferido e a afirmação da regra (risco, ação, nota) tem fonte.

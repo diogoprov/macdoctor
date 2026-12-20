@@ -6,6 +6,7 @@ macdoctor — diagnóstico de disco do Mac (somente leitura)
 
 USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
+  macdoctor rules validate [arquivo.json]          (regras do pacote por padrão)
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
@@ -128,7 +129,7 @@ case "diagnose":
         ruleSet = try rulesFile.map { try RuleSet.load(from: URL(fileURLWithPath: $0)) }
             ?? RuleSet.bundled()
     } catch {
-        fail("Falha ao carregar regras: \(error)")
+        fail("Falha ao carregar regras: \((error as? RuleError)?.message ?? error.localizedDescription)")
     }
     let exclusions = loadExclusions()
     let findings = Diagnose.run(rules: ruleSet, excluding: exclusions)
@@ -287,6 +288,31 @@ case "system":
         }
     }
     if interrupted { exit(130) }
+
+case "rules":
+    guard args.count >= 2, args[1] == "validate" else { fail(usage) }
+    let file: URL
+    if args.count >= 3 {
+        file = URL(fileURLWithPath: args[2])
+    } else {
+        guard let bundled = RuleSet.bundledURL else { fail(RuleError.missingResource.message) }
+        file = bundled
+    }
+    let data: Data
+    do {
+        data = try Data(contentsOf: file)
+    } catch {
+        fail("Não foi possível ler \(file.path): \(error.localizedDescription)")
+    }
+    let problems = RuleSet.validate(data)
+    if problems.isEmpty {
+        let set = try? RuleSet.load(from: file)
+        print("OK: \(set?.rules.count ?? 0) regras válidas (versão \(RuleSet.supportedVersion)) em \(file.path)")
+    } else {
+        print("\(problems.count) problema(s) em \(file.path):")
+        problems.forEach { print("  - \($0.message)") }
+        exit(1)
+    }
 
 case "volumes":
     let volumes = Volumes.list()
