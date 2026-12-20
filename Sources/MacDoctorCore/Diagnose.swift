@@ -11,16 +11,19 @@ public struct Finding: Codable, Sendable {
 
 public enum Diagnose {
     /// Aplica as regras e devolve os achados, do maior para o menor.
-    /// Regras cujo caminho não existe ou é inválido são omitidas.
+    /// Regras cujo caminho não existe ou é inválido são omitidas, assim como as que apontam
+    /// para uma pasta excluída ou para dentro de uma.
     public static func run(
         rules: RuleSet,
-        home: URL = FileManager.default.homeDirectoryForCurrentUser
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        excluding: Exclusions = .none
     ) -> [Finding] {
         rules.rules.compactMap { rule -> Finding? in
             guard let url = try? Safety.validate(path: rule.path, home: home),
-                  FileManager.default.fileExists(atPath: url.path)
+                  FileManager.default.fileExists(atPath: url.path),
+                  !excluding.covers(url.path)
             else { return nil }
-            let scan = Scanner.size(of: url)
+            let scan = Scanner.size(of: url, excluding: excluding)
             return Finding(
                 rule: rule,
                 resolvedPath: url.path,

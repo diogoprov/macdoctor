@@ -511,3 +511,111 @@ final class VolumeListTests: XCTestCase {
         XCTAssertEqual(Volumes.kind(isLocal: true, isInternal: nil), .external)
     }
 }
+
+/// M1: lista de exclusões do usuário.
+final class ExclusionTests: XCTestCase {
+    private var dir: URL!
+
+    // dir/
+    //   keep/k.bin          10_000
+    //   skip/s.bin         200_000
+    //   skip/deep/d.bin     50_000
+    //   a/skip2/x.bin       70_000   (exclusão mais funda)
+    //   a/y.bin              5_000
+    override func setUpWithError() throws {
+        let fm = FileManager.default
+        // realpath: os caminhos da lista são comparados já resolvidos (/var → /private/var).
+        let tmp = fm.temporaryDirectory.appendingPathComponent("macdoctor-excl-\(UUID().uuidString)")
+        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+        let real = try XCTUnwrap(realpath(tmp.path, nil))
+        dir = URL(fileURLWithPath: String(cString: real))
+        free(real)
+        for sub in ["keep", "skip/deep", "a/skip2"] {
+            try fm.createDirectory(at: dir.appendingPathComponent(sub), withIntermediateDirectories: true)
+        }
+        try Data(repeating: 1, count: 10_000).write(to: dir.appendingPathComponent("keep/k.bin"))
+        try Data(repeating: 1, count: 200_000).write(to: dir.appendingPathComponent("skip/s.bin"))
+        try Data(repeating: 1, count: 50_000).write(to: dir.appendingPathComponent("skip/deep/d.bin"))
+        try Data(repeating: 1, count: 70_000).write(to: dir.appendingPathComponent("a/skip2/x.bin"))
+        try Data(repeating: 1, count: 5_000).write(to: dir.appendingPathComponent("a/y.bin"))
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private var excluded: Exclusions {
+        Exclusions(paths: [dir.appendingPathComponent("skip").path, dir.appendingPathComponent("a/skip2").path])
+    }
+
+    func testParsesCommentsTildeAndBadLines() throws {
+        let home = dir!
+        let text = """
+        # pastas que o macdoctor não mede
+
+        ~/keep
+          \(dir.path)/skip/   
+        relativo/caminho
+        \(dir.path)/nao-existe
+        """
+        let ex = Exclusions.parse(text, home: home)
+        XCTAssertEqual(ex.paths, [dir.appendingPathComponent("keep").path, dir.appendingPathComponent("skip").path])
+        XCTAssertEqual(ex.problems.count, 2, "linha relativa e caminho inexistente são relatados")
+        XCTAssertTrue(ex.problems.contains { $0.line == 5 })
+        XCTAssertTrue(ex.problems.contains { $0.line == 6 })
+    }
+
+    func testMissingFileMeansNoExclusions() throws {
+        let ex = try Exclusions.load(from: dir.appendingPathComponent("nao-existe.txt"))
+        XCTAssertTrue(ex.paths.isEmpty)
+        XCTAssertTrue(ex.problems.isEmpty)
+    }
+
+    func testScanSkipsExcludedFolders() {
+        let all = Scanner.size(of: dir)
+        XCTAssertEqual(all.fileCount, 5)
+        XCTAssertEqual(all.excluded, 0)
+        for workers in [1, 8] {
+            let r = Scanner.size(of: dir, workers: workers, excluding: excluded)
+            XCTAssertEqual(r.fileCount, 2, "keep/k.bin e a/y.bin")
+            XCTAssertEqual(r.excluded, 2)
+        }
+    }
+
+    /// A raiz escrita com symlink (/var em vez de /private/var) não pode escapar da lista.
+    func testRootSpelledThroughSymlinkStillExcludes() throws {
+        let spelled = URL(fileURLWithPath: dir.path.replacingOccurrences(of: "/private/var/", with: "/var/"))
+        try XCTSkipIf(spelled.path == dir.path, "pasta temporária fora de /private/var")
+        XCTAssertEqual(Scanner.size(of: spelled, excluding: excluded).fileCount, 2)
+        XCTAssertEqual(Tree.build(at: spelled, depth: 1, excluding: excluded).fileCount, 2)
+    }
+
+    /// Pedir explicitamente uma pasta excluída mede a pasta.
+    func testExcludedRootIsStillMeasured() {
+        let r = Scanner.size(of: dir.appendingPathComponent("skip"), excluding: excluded)
+        XCTAssertEqual(r.fileCount, 2)
+        XCTAssertEqual(r.excluded, 0)
+    }
+
+    func testTreeSkipsExcludedFoldersAndKeepsSums() {
+        for depth in 0...3 {
+            let root = Tree.build(at: dir, depth: depth, excluding: excluded)
+            XCTAssertEqual(root.fileCount, 2, "depth \(depth)")
+            XCTAssertEqual(root.excluded, 2, "depth \(depth)")
+            XCTAssertFalse(root.children.contains { $0.name == "skip" }, "depth \(depth)")
+            if !root.children.isEmpty {
+                XCTAssertEqual(root.children.reduce(0) { $0 + $1.bytes }, root.bytes)
+            }
+        }
+    }
+
+    func testDiagnoseSkipsRulesInsideExcludedFolders() throws {
+        let home = dir!
+        func rule(_ id: String, _ path: String) -> Rule {
+            Rule(id: id, title: id, path: path, risk: .review, action: .inspect, note: nil)
+        }
+        let rules = RuleSet(rules: [rule("keep", "~/keep"), rule("skip", "~/skip"), rule("deep", "~/skip/deep")])
+        let findings = Diagnose.run(rules: rules, home: home, excluding: Exclusions(paths: [dir.appendingPathComponent("skip").path]))
+        XCTAssertEqual(findings.map(\.rule.id), ["keep"])
+    }
+}
