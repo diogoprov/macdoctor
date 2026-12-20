@@ -6,10 +6,10 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 - [x] `swift build` e `swift test` verdes no macOS
 - [x] Conferir `macdoctor diagnose` contra `du -sk` nas pastas das regras
-- [x] Preencher `docs/SOURCES.md` para as 9 regras (como cada uma foi verificada); restam 3 parciais e 1 pendente
+- [x] Preencher `docs/SOURCES.md` para as regras (como cada uma foi verificada); todas verificadas em 2026-12-20 (xcode-ios-device-support removida)
 - [x] Escolher a licença (MIT ou Apache-2.0) e adicionar `LICENSE`
 - [x] Integração contínua: workflow de GitHub Actions em runner macOS rodando build e testes
-- [ ] Confirmar que o nome "MacDoctor" não colide com projeto existente (ou renomear)
+- [x] Confirmar que o nome "MacDoctor" não colide com projeto existente (ou renomear): mantido por decisão do autor; ver `logs/DECISIONS.md`
 
 **Pronto quando:** CI verde num repositório novo e nenhuma regra com status "pendente".
 
