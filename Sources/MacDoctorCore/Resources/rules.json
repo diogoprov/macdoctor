@@ -64,6 +64,38 @@
       "risk": "review",
       "action": "inspect",
       "note": "Use `docker system df` e `docker system prune` em vez de apagar a pasta."
+    },
+    {
+      "id": "homebrew-cache",
+      "title": "Cache de downloads do Homebrew",
+      "path": "~/Library/Caches/Homebrew",
+      "risk": "regenerable",
+      "action": "trash",
+      "note": "Prefira `brew cleanup` (downloads antigos e versões velhas). Apagar tudo, como a ajuda do brew sugere, faz baixar de novo o que for reinstalado."
+    },
+    {
+      "id": "npm-cache",
+      "title": "Cache do npm",
+      "path": "~/.npm/_cacache",
+      "risk": "regenerable",
+      "action": "inspect",
+      "note": "Use `npm cache clean --force`; o npm baixa de novo o que faltar. Pasta padrão (configuração `cache`)."
+    },
+    {
+      "id": "pip-cache",
+      "title": "Cache do pip",
+      "path": "~/Library/Caches/pip",
+      "risk": "regenerable",
+      "action": "inspect",
+      "note": "Use `pip cache purge`; o pip baixa ou recompila o que faltar. A estrutura da pasta é interna do pip."
+    },
+    {
+      "id": "uv-cache",
+      "title": "Cache do uv (Python)",
+      "path": "~/.cache/uv",
+      "risk": "regenerable",
+      "action": "inspect",
+      "note": "Nunca apague a pasta: o uv diz que não é seguro. Use `uv cache prune` (só o que não é usado) ou `uv cache clean`. Arquivos compartilhados com ambientes (hardlinks e clones) fazem o espaço liberado ser menor que o medido."
     }
   ]
 }
