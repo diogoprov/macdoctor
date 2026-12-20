@@ -9,8 +9,9 @@ USO:
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
-  macdoctor system [--json]                        ("Dados do Sistema"; pode levar minutos)
+  macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
 
+Ctrl-C interrompe a medição e mostra os totais parciais.
 O app não apaga nem move nada.
 """
 
@@ -29,6 +30,53 @@ func printJSON<T: Encodable>(_ value: T) {
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
+}
+
+let stderrIsTerminal = isatty(STDERR_FILENO) == 1
+
+func writeErr(_ text: String) {
+    FileHandle.standardError.write(Data(text.utf8))
+}
+
+/// Roda uma medição mostrando o progresso no stderr (só num terminal, para não sujar logs).
+/// O primeiro Ctrl-C interrompe a medição, que termina com os totais parciais; o segundo sai na hora.
+func measuring<T>(_ work: (ScanProgress) -> T) -> (result: T, interrupted: Bool) {
+    let progress = ScanProgress()
+    signal(SIGINT, SIG_IGN)
+    let sigint = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+    sigint.setEventHandler {
+        if progress.isCancelled { exit(130) }
+        progress.cancel()
+    }
+    sigint.resume()
+
+    // Fila serial: a linha de progresso nunca é escrita depois de apagada no fim.
+    let ui = DispatchQueue(label: "progresso")
+    // Só cria o timer num terminal: o libdispatch encerra o processo se uma fonte criada e
+    // nunca ativada for liberada.
+    var timer: DispatchSourceTimer?
+    if stderrIsTerminal {
+        let t = DispatchSource.makeTimerSource(queue: ui)
+        t.schedule(deadline: .now() + 0.5, repeating: 0.5)
+        t.setEventHandler {
+            writeErr("\r\u{1B}[K\(bytesString(progress.bytes)) em \(progress.fileCount) arquivos… (Ctrl-C interrompe)")
+        }
+        t.resume()
+        timer = t
+    }
+
+    let result = work(progress)
+
+    ui.sync {
+        timer?.cancel()
+        if stderrIsTerminal { writeErr("\r\u{1B}[K") }
+    }
+    sigint.cancel()
+    signal(SIGINT, SIG_DFL)
+    if progress.isCancelled {
+        writeErr("Interrompido: os totais abaixo são parciais.\n")
+    }
+    return (result, progress.isCancelled)
 }
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -68,12 +116,13 @@ case "scan":
     guard args.count >= 2 else { fail(usage) }
     let url = URL(fileURLWithPath: args[1])
     guard FileManager.default.fileExists(atPath: url.path) else { fail("Caminho não existe: \(url.path)") }
-    let result = Scanner.size(of: url)
+    let (result, interrupted) = measuring { Scanner.size(of: url, progress: $0) }
     if wantsJSON {
         printJSON(result)
     } else {
         print("\(bytesString(result.bytes)) em \(result.fileCount) arquivos (\(result.unreadable) ilegíveis)")
     }
+    if interrupted { exit(130) }
 
 case "tree":
     var depth = 1
@@ -95,7 +144,7 @@ case "tree":
     guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
         fail("Não é uma pasta: \(url.path)")
     }
-    let root = Tree.build(at: url, depth: depth)
+    let (root, interrupted) = measuring { Tree.build(at: url, depth: depth, progress: $0) }
     if wantsJSON {
         printJSON(root)
     } else {
@@ -112,6 +161,7 @@ case "tree":
             print("Aviso: \(root.unreadable) itens não puderam ser lidos (os totais ficam subestimados). Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }
     }
+    if interrupted { exit(130) }
 
 case "space":
     let url = URL(fileURLWithPath: args.count >= 2 ? args[1] : "/")
@@ -145,11 +195,16 @@ case "space":
     }
 
 case "system":
+    let (outcome, interrupted) = measuring { progress in
+        Result {
+            try SystemDiagnosis.run(onArea: { path in
+                writeErr("\(stderrIsTerminal ? "\r\u{1B}[K" : "")medindo \(path)…\n")
+            }, progress: progress)
+        }
+    }
     let report: SystemReport
     do {
-        report = try SystemDiagnosis.run { path in
-            FileHandle.standardError.write(Data("medindo \(path)…\n".utf8))
-        }
+        report = try outcome.get()
     } catch {
         fail("Não foi possível ler o volume de inicialização: \(error)")
     }
@@ -185,6 +240,7 @@ case "system":
             print("Aviso: sem privilégio de administrador, parte do sistema não pode ser lida; esses bytes ficam em \"Não atribuído\".")
         }
     }
+    if interrupted { exit(130) }
 
 default:
     print(usage)

@@ -18,7 +18,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 - [x] `macdoctor tree <caminho> --depth N` (texto e `--json`), estilo Space Lens
 - [x] Hardlinks e clones APFS sem contagem dupla (hardlinks contam uma vez; clones contam inteiros, como no `du`; ver `logs/DECISIONS.md`)
 - [x] Espaço "purgeable" e snapshots locais do Time Machine no relatório (`macdoctor space`)
-- [ ] Varredura concorrente, com progresso e cancelamento
+- [x] Varredura concorrente, com progresso e cancelamento
 - [ ] Lista de exclusões do usuário (arquivo de configuração em `~/.config/macdoctor/`)
 - [ ] Discos externos e de rede: `macdoctor volumes` lista os volumes montados (interno, externo, rede) com capacidade e uso; `tree` e `scan` em `/Volumes/...` não atravessam para outro volume e informam quando o volume é de rede (lento; identificador de arquivo pode faltar)
 
