@@ -23,11 +23,14 @@ public enum Scanner {
     /// Chaves lidas de cada arquivo; `Tree` usa as mesmas.
     static let fileKeys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey,
                                              .isDirectoryKey, .isSymbolicLinkKey,
-                                             .fileResourceIdentifierKey]
+                                             .fileResourceIdentifierKey, .linkCountKey]
 
     /// `true` se este arquivo ainda não foi contado nesta varredura. Hardlinks do mesmo arquivo
     /// têm o mesmo identificador. Sem identificador (alguns volumes de rede), conta sempre.
+    /// Arquivo com um link só não pode reaparecer, então não é guardado: o conjunto fica com
+    /// os poucos arquivos que têm hardlinks, e a memória não cresce com a varredura.
     static func isFirstSighting(_ values: URLResourceValues, seen: inout Set<AnyHashable>) -> Bool {
+        if let links = values.linkCount, links < 2 { return true }
         guard let id = values.fileResourceIdentifier as? NSObject else { return true }
         return seen.insert(AnyHashable(id)).inserted
     }

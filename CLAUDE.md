@@ -6,7 +6,8 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 ## Estado atual
 
 - M0: build, testes, licença Apache-2.0, `docs/SOURCES.md` e CI prontos (CI verde no `main`). Abertos: 3 regras parciais e 1 pendente no SOURCES, e decidir se o nome "MacDoctor" fica (há outros repositórios com o mesmo nome).
-- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Próximo: `macdoctor system` (item 4b, M1b) ou o restante do M1 (varredura concorrente, exclusões, volumes).
+- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Restante do M1: varredura concorrente, exclusões, volumes.
+- M1b: `macdoctor system` (item 4b) pronto; áreas de sistema com fonte em `docs/SOURCES.md`. Próximo: restante do M1 ou `macdoctor cold` (item 5).
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
@@ -46,4 +47,5 @@ swift run macdoctor diagnose [--json] [--rules arquivo.json]
 swift run macdoctor scan <caminho> [--json]
 swift run macdoctor tree <caminho> [--depth N] [--json]
 swift run macdoctor space [caminho] [--json]
+swift run macdoctor system [--json]
 ```

@@ -14,6 +14,8 @@ swift run macdoctor tree ~/Library --depth 2
 swift run macdoctor tree ~/Library --depth 2 --json
 swift run macdoctor space          # por que o Finder e o df mostram espaço livre diferente
 swift run macdoctor space --json
+swift run macdoctor system         # para onde vai "Dados do Sistema" (leva cerca de 1 a 2 minutos)
+swift run macdoctor system --json
 ```
 
 Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.

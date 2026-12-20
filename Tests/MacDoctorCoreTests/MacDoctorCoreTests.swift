@@ -252,3 +252,94 @@ final class SpaceTests: XCTestCase {
         XCTAssertThrowsError(try Space.report(for: URL(fileURLWithPath: "/nao/existe-\(UUID().uuidString)")))
     }
 }
+
+final class SystemTests: XCTestCase {
+    /// Recorte real de `diskutil apfs list -plist` (2026-12-20), com dois containers.
+    let apfsList = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0"><dict><key>Containers</key><array>
+      <dict><key>ContainerReference</key><string>disk1</string>
+        <key>CapacityCeiling</key><integer>5368664064</integer>
+        <key>CapacityFree</key><integer>3972026368</integer>
+        <key>Volumes</key><array>
+          <dict><key>Name</key><string>Recovery</string><key>Roles</key><array><string>Recovery</string></array>
+            <key>CapacityInUse</key><integer>1375182848</integer></dict>
+        </array></dict>
+      <dict><key>ContainerReference</key><string>disk3</string>
+        <key>CapacityCeiling</key><integer>994610155520</integer>
+        <key>CapacityFree</key><integer>157022253056</integer>
+        <key>Volumes</key><array>
+          <dict><key>Name</key><string>Macintosh HD</string><key>Roles</key><array><string>System</string></array>
+            <key>CapacityInUse</key><integer>13760905216</integer></dict>
+          <dict><key>Name</key><string>Data</string><key>Roles</key><array><string>Data</string></array>
+            <key>CapacityInUse</key><integer>808153989120</integer></dict>
+          <dict><key>Name</key><string>VM</string><key>Roles</key><array><string>VM</string></array>
+            <key>CapacityInUse</key><integer>3221291008</integer></dict>
+        </array></dict>
+    </array></dict></plist>
+    """
+
+    func testParsesTheRequestedAPFSContainer() throws {
+        let container = try XCTUnwrap(SystemDiagnosis.parseAPFSContainer(Data(apfsList.utf8), reference: "disk3"))
+        XCTAssertEqual(container.capacityBytes, 994_610_155_520)
+        XCTAssertEqual(container.freeBytes, 157_022_253_056)
+        XCTAssertEqual(container.volumes.map(\.name), ["Macintosh HD", "Data", "VM"])
+        XCTAssertEqual(container.volumes.first { $0.roles == ["Data"] }?.bytesInUse, 808_153_989_120)
+        XCTAssertNil(SystemDiagnosis.parseAPFSContainer(Data(apfsList.utf8), reference: "disk9"))
+    }
+
+    /// Roadmap 4b: áreas de sistema são só diagnóstico. Nenhuma passa pela validação de
+    /// regras/ações, então nenhuma pode virar `Rule` nem ação de limpeza.
+    func testEveryAreaIsRejectedBySafetyValidate() {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        XCTAssertFalse(SystemDiagnosis.areas.isEmpty)
+        for area in SystemDiagnosis.areas {
+            XCTAssertThrowsError(try Safety.validate(path: area.path, home: home), area.id)
+        }
+        XCTAssertThrowsError(try Safety.validate(path: "/Library", home: home))
+    }
+
+    /// `SystemArea` não tem risco nem ação: não há como transformá-la em regra de limpeza.
+    func testSystemAreaHasNoRiskOrAction() {
+        let area = SystemDiagnosis.areas[0]
+        let labels = Mirror(reflecting: area).children.compactMap(\.label)
+        XCTAssertFalse(labels.contains("risk"))
+        XCTAssertFalse(labels.contains("action"))
+    }
+
+    func testAreasHaveUniqueIDsAndSources() {
+        let ids = SystemDiagnosis.areas.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertTrue(SystemDiagnosis.areas.allSatisfy { !$0.source.isEmpty })
+    }
+}
+
+extension ScannerTests {
+    /// Arquivo com um link só não precisa entrar no conjunto de hardlinks (economia de memória),
+    /// e o hardlink continua contando uma vez.
+    func testSingleLinkFilesAreNotTracked() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macdoctor-linkcount-\(UUID().uuidString)")
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        try Data(repeating: 1, count: 10_000).write(to: dir.appendingPathComponent("solo.bin"))
+        try Data(repeating: 1, count: 10_000).write(to: dir.appendingPathComponent("par.bin"))
+        try fm.linkItem(at: dir.appendingPathComponent("par.bin"), to: dir.appendingPathComponent("par-link.bin"))
+
+        var seen = Set<AnyHashable>()
+        let result = Scanner.size(of: dir, seen: &seen)
+        XCTAssertEqual(result.fileCount, 2)
+        XCTAssertEqual(seen.count, 1, "só o arquivo com hardlink é guardado")
+    }
+}
+
+extension SystemTests {
+    /// Critério do 4b: volumes + "fora dos volumes" fecham com o uso do container.
+    func testContainerUsageCloses() throws {
+        let c = try XCTUnwrap(SystemDiagnosis.parseAPFSContainer(Data(apfsList.utf8), reference: "disk3"))
+        XCTAssertEqual(c.volumes.reduce(0) { $0 + $1.bytesInUse } + c.outsideVolumesBytes,
+                       c.capacityBytes - c.freeBytes)
+    }
+}

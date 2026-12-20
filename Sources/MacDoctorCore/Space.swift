@@ -76,7 +76,8 @@ public enum Space {
         let description: String
     }
 
-    private static func run(_ path: String, _ arguments: [String]) throws -> String {
+    /// Roda um comando de leitura (sem shell) e devolve a saída; erro se o código de saída não for 0.
+    static func run(_ path: String, _ arguments: [String]) throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
