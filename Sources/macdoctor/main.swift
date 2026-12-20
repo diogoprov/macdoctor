@@ -8,6 +8,7 @@ USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
+  macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
 
 O app não apaga nem move nada.
 """
@@ -108,6 +109,37 @@ case "tree":
         print("\n\(root.fileCount) arquivos")
         if root.unreadable > 0 {
             print("Aviso: \(root.unreadable) itens não puderam ser lidos (os totais ficam subestimados). Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
+        }
+    }
+
+case "space":
+    let url = URL(fileURLWithPath: args.count >= 2 ? args[1] : "/")
+    let report: SpaceReport
+    do {
+        report = try Space.report(for: url)
+    } catch {
+        fail("Não foi possível ler o volume de \(url.path)")
+    }
+    if wantsJSON {
+        printJSON(report)
+    } else {
+        print("Volume: \(report.volumeName ?? report.volumePath) (\(report.volumePath)), \(bytesString(report.totalBytes))")
+        print("Livre de fato (como no df):      \(bytesString(report.availableBytes))")
+        print("Disponível (como no Finder):     \(bytesString(report.availableForImportantUsageBytes))")
+        print("Diferença, espaço purgeable:     \(bytesString(report.purgeableBytes))")
+        print("""
+
+        O Finder conta como disponível o espaço que o macOS pode liberar sozinho quando
+        precisar, como os snapshots locais do Time Machine (marcados como purgeable no
+        diskutil). O df e o du não contam esse espaço.
+        """)
+        if let error = report.snapshotsError {
+            print("\nSnapshots locais: não foi possível listar (\(error)).")
+        } else if report.localSnapshots.isEmpty {
+            print("\nSnapshots locais do Time Machine: nenhum.")
+        } else {
+            print("\nSnapshots locais do Time Machine: \(report.localSnapshots.count) (tamanho individual não informado sem privilégio)")
+            report.localSnapshots.forEach { print("  \($0)") }
         }
     }
 

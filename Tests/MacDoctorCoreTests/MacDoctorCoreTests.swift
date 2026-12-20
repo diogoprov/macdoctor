@@ -219,3 +219,36 @@ final class RuleSetTests: XCTestCase {
         }
     }
 }
+
+final class SpaceTests: XCTestCase {
+    /// Saída real de `tmutil listlocalsnapshots /` (2026-12-20), encurtada.
+    func testParsesLocalSnapshotList() {
+        let output = """
+        Snapshots for disk /:
+        com.apple.TimeMachine.2026-12-19-110251.local
+        com.apple.TimeMachine.2026-12-20-102703.local
+
+        """
+        XCTAssertEqual(Space.parseLocalSnapshots(output),
+                       ["com.apple.TimeMachine.2026-12-19-110251.local",
+                        "com.apple.TimeMachine.2026-12-20-102703.local"])
+    }
+
+    func testParsesEmptySnapshotList() {
+        XCTAssertEqual(Space.parseLocalSnapshots("Snapshots for disk /:\n"), [])
+    }
+
+    /// Invariantes no volume de inicialização: purgeable é a diferença entre o livre que o
+    /// Finder mostra e o livre de fato, nunca negativa.
+    func testReportForStartupVolumeIsConsistent() throws {
+        let report = try Space.report(for: URL(fileURLWithPath: "/"))
+        XCTAssertGreaterThan(report.totalBytes, 0)
+        XCTAssertLessThanOrEqual(report.availableBytes, report.totalBytes)
+        XCTAssertEqual(report.purgeableBytes,
+                       max(0, report.availableForImportantUsageBytes - report.availableBytes))
+    }
+
+    func testReportForMissingPathThrows() {
+        XCTAssertThrowsError(try Space.report(for: URL(fileURLWithPath: "/nao/existe-\(UUID().uuidString)")))
+    }
+}
