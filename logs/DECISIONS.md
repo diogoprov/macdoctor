@@ -59,3 +59,12 @@
 - **trash:** verificada por observação própria com `FileManager.trashItem`, que devolveu um caminho em `~/.Trash/`. Só um arquivo de teste foi criado e removido.
 - **xcode-ios-device-support:** removida do `rules.json`, por decisão do autor: a pasta não existe neste Mac e nenhuma fonte oficial foi achada. Pode voltar com fonte.
 - Com isso o critério do M0 ("CI verde e nenhuma regra pendente") passa.
+
+## 2026-12-20 10:47 America/Campo_Grande — Item 4b: `macdoctor system` (M1b)
+- **Dois níveis.** (1) Container APFS do `/`: uso de cada volume (`diskutil info -plist /` para achar o container; `diskutil apfs list -plist` para os volumes), mais "fora dos volumes" (uso do container − soma dos volumes, ~0,2 GB), para que a soma feche. (2) Volume de dados (papel "Data"): áreas medidas + "não atribuído" (uso do volume − soma das áreas), que por construção fecha com o uso do volume.
+- **Áreas:** `/Users`, `/Applications`, `/Library`, `/System/Volumes/Data/System`, `/usr/local`, `/opt`, `/private/var`. Todas ficam no volume de dados e não se sobrepõem. Escolhidas porque têm fonte para o texto "o que é" (guia de sistema de arquivos da Apple, `man hier`, `/usr/share/firmlinks`, `brew`). `/private/tmp`, `/private/etc`, `.Spotlight-V100`, `.DocumentRevisions-V100` e outras ficam em "não atribuído".
+- **Orientação "como liberar"** só onde há fonte lida: apps (Apple Support 102610), snapshots (Apple Support 102154), Homebrew (`brew help cleanup`), `/System` ("não modificar", guia da Apple). Nas demais, o comando diz "sem orientação verificada". Fóruns e blogs não foram usados.
+- **"Quem gerencia"** não virou campo separado: entra no texto "o que é" quando a fonte diz. Rejeitado: escrever "gerenciado pelo macOS" sem fonte.
+- **Segurança:** `SystemArea` é um tipo separado de `Rule`, sem risco nem ação; teste garante que `Safety.validate` rejeita todas as áreas e `/Library`. O comando roda `diskutil` e `tmutil` só para listar.
+- **Memória (adiado no item 3):** o conjunto de hardlinks passa a guardar só arquivos com `linkCountKey` > 1. `macdoctor system` mede `/Users` inteira (566 GB) em 77 s com 44 MB de memória máxima; antes, só `~/Library` usava 162 MB.
+- **Verificação (2026-12-20):** cada área vs `du -sk`: razão 0,9999–1,0000. Container: volumes + fora dos volumes = uso do container (837,40 GB). Volume de dados: áreas + não atribuído = 807,96 GB. Não atribuído: 84,9 GB, dos quais até 47,1 GB são purgeable.

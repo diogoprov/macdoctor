@@ -28,13 +28,13 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 
 Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera ação de limpeza.
 
-- [ ] Tipo separado `SystemArea` (somente leitura), sem conversão para `Rule` e sem passar por nenhuma função de ação
-- [ ] Medir áreas de sistema legíveis sem privilégio (ex.: `/Library`, `/Applications`, `/opt/homebrew`; cada caminho verificado antes de entrar e registrado em `docs/SOURCES.md`)
-- [ ] Snapshots locais do Time Machine (`tmutil listlocalsnapshots /`) e espaço "purgeable": reaproveitar `Space.report` do M1, sem duplicar a medição
-- [ ] Uso do volume (ex.: `diskutil info /`) comparado com a soma do que o motor enxerga, mostrando a parte **não atribuída**
-- [ ] Para cada área: o que é, quem gerencia, e como liberar pelo método oficial (ajuste do macOS ou comando documentado), **em texto, sem executar**
-- [ ] Relatar com honestidade o que não pôde ser lido por falta de permissão
-- [ ] Comando `macdoctor system [--json]`
+- [x] Tipo separado `SystemArea` (somente leitura), sem conversão para `Rule` e sem passar por nenhuma função de ação
+- [x] Medir áreas de sistema legíveis sem privilégio (ex.: `/Library`, `/Applications`, `/opt/homebrew`; cada caminho verificado antes de entrar e registrado em `docs/SOURCES.md`)
+- [x] Snapshots locais do Time Machine (`tmutil listlocalsnapshots /`) e espaço "purgeable": reaproveitar `Space.report` do M1, sem duplicar a medição
+- [x] Uso do volume (ex.: `diskutil info /`) comparado com a soma do que o motor enxerga, mostrando a parte **não atribuída**
+- [x] Para cada área: o que é, quem gerencia, e como liberar pelo método oficial (ajuste do macOS ou comando documentado), **em texto, sem executar** ("quem gerencia" entra no texto "o que é" quando a fonte diz; sem fonte, "sem orientação verificada")
+- [x] Relatar com honestidade o que não pôde ser lido por falta de permissão
+- [x] Comando `macdoctor system [--json]`
 
 **Pronto quando:** o relatório mostra categorias + "não atribuído" e a soma fecha com o uso do volume; um teste garante que `SystemArea` não vira ação e que `Safety.validate` continua rejeitando `/Library` e qualquer caminho fora de `$HOME`.
 

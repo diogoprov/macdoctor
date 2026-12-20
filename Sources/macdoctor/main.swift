@@ -9,6 +9,7 @@ USO:
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
+  macdoctor system [--json]                        ("Dados do Sistema"; pode levar minutos)
 
 O app não apaga nem move nada.
 """
@@ -140,6 +141,48 @@ case "space":
         } else {
             print("\nSnapshots locais do Time Machine: \(report.localSnapshots.count) (tamanho individual não informado sem privilégio)")
             report.localSnapshots.forEach { print("  \($0)") }
+        }
+    }
+
+case "system":
+    let report: SystemReport
+    do {
+        report = try SystemDiagnosis.run { path in
+            FileHandle.standardError.write(Data("medindo \(path)…\n".utf8))
+        }
+    } catch {
+        fail("Não foi possível ler o volume de inicialização: \(error)")
+    }
+    if wantsJSON {
+        printJSON(report)
+    } else {
+        func line(_ bytes: Int64, _ label: String) {
+            print("\(bytesString(bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(label)")
+        }
+        let c = report.container
+        print("Container APFS \(c.reference): \(bytesString(c.capacityBytes)), livre \(bytesString(c.freeBytes))")
+        for v in c.volumes.sorted(by: { $0.bytesInUse > $1.bytesInUse }) {
+            line(v.bytesInUse, "  volume \(v.name) (\(v.roles.joined(separator: ", ")))")
+        }
+        line(c.outsideVolumesBytes, "  fora dos volumes (uso do container − soma dos volumes)")
+
+        print("\nVolume de dados: \(bytesString(report.dataVolumeBytes))")
+        for m in report.areas {
+            let mark = m.unreadable > 0 ? "  [\(m.unreadable) ilegíveis]" : ""
+            line(m.bytes, "  \(m.area.title) (\(m.area.path))\(mark)")
+            print("             O que é: \(m.area.what)")
+            print("             Como liberar: \(m.area.howToFree ?? "sem orientação verificada.")")
+        }
+        line(report.unattributedBytes, "  Não atribuído")
+        print("             Snapshots locais, itens sem permissão de leitura e pastas fora da lista.")
+        print("             Deste total, até \(bytesString(report.space.purgeableBytes)) é espaço purgeable (ver `macdoctor space`).")
+
+        let snaps = report.space.localSnapshots.count
+        print("\nSnapshots locais do Time Machine: \(report.space.snapshotsError == nil ? "\(snaps)" : "não foi possível listar")")
+        print(SystemDiagnosis.snapshotGuidance)
+        print("\nO MacDoctor só mede e explica; não apaga nada fora da sua pasta pessoal.")
+        if report.areas.contains(where: { $0.unreadable > 0 }) {
+            print("Aviso: sem privilégio de administrador, parte do sistema não pode ser lida; esses bytes ficam em \"Não atribuído\".")
         }
     }
 
