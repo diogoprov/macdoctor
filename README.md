@@ -19,6 +19,14 @@ swift run macdoctor system --json
 swift run macdoctor volumes        # discos internos, externos e de rede
 ```
 
+Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree` e `diagnose` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
+
+```
+# ~/.config/macdoctor/exclusions.txt
+~/pesquisa/dados-brutos
+/Volumes/Backup
+```
+
 Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.
 
 ## Estrutura

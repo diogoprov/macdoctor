@@ -13,6 +13,8 @@ USO:
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
+scan, tree e diagnose pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+(um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
 O app não apaga nem move nada.
@@ -88,6 +90,28 @@ func warnIfNetwork(_ url: URL) {
     writeErr("Volume de rede (\(volume.name ?? volume.path)): a medição passa pela rede e pode demorar.\n")
 }
 
+/// Lista de exclusões do usuário. Linhas com problema são avisadas no stderr e ignoradas.
+func loadExclusions() -> Exclusions {
+    let file = Exclusions.defaultFile()
+    let exclusions: Exclusions
+    do {
+        exclusions = try Exclusions.load(from: file)
+    } catch {
+        fail("Não foi possível ler \(file.path): \(error.localizedDescription)")
+    }
+    for p in exclusions.problems {
+        writeErr("\(file.path), linha \(p.line): \(p.reason) (\(p.text)); linha ignorada.\n")
+    }
+    return exclusions
+}
+
+/// Lembra, no fim do texto, que parte da pasta não foi medida.
+func excludedNote(_ count: Int) -> String? {
+    guard count > 0 else { return nil }
+    let what = count == 1 ? "1 pasta pulada" : "\(count) pastas puladas"
+    return "\(what) pela lista de exclusões (\(Exclusions.defaultFile().path)); o total não as inclui."
+}
+
 var args = Array(CommandLine.arguments.dropFirst())
 let wantsJSON = args.contains("--json")
 args.removeAll { $0 == "--json" }
@@ -106,7 +130,8 @@ case "diagnose":
     } catch {
         fail("Falha ao carregar regras: \(error)")
     }
-    let findings = Diagnose.run(rules: ruleSet)
+    let exclusions = loadExclusions()
+    let findings = Diagnose.run(rules: ruleSet, excluding: exclusions)
     if wantsJSON {
         printJSON(findings)
     } else {
@@ -116,6 +141,9 @@ case "diagnose":
         }
         let total = findings.reduce(Int64(0)) { $0 + $1.bytes }
         print("\nTotal analisado: \(bytesString(total))")
+        if !exclusions.paths.isEmpty {
+            print("Lista de exclusões ativa: \(exclusions.paths.count) pastas (\(Exclusions.defaultFile().path)).")
+        }
         if findings.contains(where: { $0.unreadable > 0 }) {
             print("Aviso: alguns itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }
@@ -126,11 +154,13 @@ case "scan":
     let url = URL(fileURLWithPath: args[1])
     guard FileManager.default.fileExists(atPath: url.path) else { fail("Caminho não existe: \(url.path)") }
     warnIfNetwork(url)
-    let (result, interrupted) = measuring { Scanner.size(of: url, progress: $0) }
+    let exclusions = loadExclusions()
+    let (result, interrupted) = measuring { Scanner.size(of: url, progress: $0, excluding: exclusions) }
     if wantsJSON {
         printJSON(result)
     } else {
         print("\(bytesString(result.bytes)) em \(result.fileCount) arquivos (\(result.unreadable) ilegíveis)")
+        excludedNote(result.excluded).map { print($0) }
     }
     if interrupted { exit(130) }
 
@@ -155,19 +185,24 @@ case "tree":
         fail("Não é uma pasta: \(url.path)")
     }
     warnIfNetwork(url)
-    let (root, interrupted) = measuring { Tree.build(at: url, depth: depth, progress: $0) }
+    let exclusions = loadExclusions()
+    let (root, interrupted) = measuring {
+        Tree.build(at: url, depth: depth, progress: $0, excluding: exclusions)
+    }
     if wantsJSON {
         printJSON(root)
     } else {
         func show(_ node: TreeNode, indent: String) {
             let label = indent.isEmpty ? url.path : node.name
             // Sem a marca, uma pasta ilegível apareceria como "Zero KB", igual a uma vazia.
-            let mark = node.unreadable > 0 ? "  [\(node.unreadable) ilegíveis]" : ""
+            var mark = node.unreadable > 0 ? "  [\(node.unreadable) ilegíveis]" : ""
+            if node.excluded > 0 { mark += "  [\(node.excluded) excluídas]" }
             print("\(bytesString(node.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(indent)\(label)\(mark)")
             node.children.forEach { show($0, indent: indent + "  ") }
         }
         show(root, indent: "")
         print("\n\(root.fileCount) arquivos")
+        excludedNote(root.excluded).map { print($0) }
         if root.unreadable > 0 {
             print("Aviso: \(root.unreadable) itens não puderam ser lidos (os totais ficam subestimados). Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }

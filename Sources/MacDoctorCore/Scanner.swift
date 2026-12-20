@@ -6,6 +6,8 @@ public struct ScanResult: Codable, Sendable, Equatable {
     public var fileCount: Int = 0
     /// Itens que não puderam ser lidos (normalmente falta de Full Disk Access).
     public var unreadable: Int = 0
+    /// Pastas puladas por estarem na lista de exclusões (o conteúdo delas não foi medido).
+    public var excluded: Int = 0
 }
 
 /// Acompanha uma varredura em andamento: quanto já foi contado e se foi cancelada.
@@ -65,13 +67,15 @@ public enum Scanner {
     /// Um arquivo com vários hardlinks conta uma vez só, como no `du`.
     /// Não entra em outro volume montado dentro de `url` (como `du -x`); para medir esse
     /// volume, passe o ponto de montagem dele.
+    /// Pastas em `excluding` são puladas (exceto a própria `url`, se estiver na lista).
     /// `workers: 1` é a varredura sequencial; o total é o mesmo com qualquer número.
     ///
     /// Limitação conhecida: clones APFS (`cp -c`) são arquivos distintos e contam inteiros,
     /// também como no `du`, embora compartilhem blocos no disco.
     public static func size(of url: URL, workers: Int = defaultWorkers,
-                            progress: ScanProgress? = nil) -> ScanResult {
-        size(of: url, seen: LinkSet(), workers: workers, progress: progress)
+                            progress: ScanProgress? = nil,
+                            excluding: Exclusions = .none) -> ScanResult {
+        size(of: url, seen: LinkSet(), workers: workers, progress: progress, excluding: excluding)
     }
 
     /// Chaves lidas de cada arquivo; `Tree` usa as mesmas.
@@ -99,7 +103,7 @@ public enum Scanner {
     /// A pilha (e não uma divisão fixa por subpasta) mantém todos ocupados mesmo quando uma
     /// subpasta é muito maior que as outras.
     static func size(of url: URL, seen: LinkSet, workers: Int = defaultWorkers,
-                     progress: ScanProgress? = nil) -> ScanResult {
+                     progress: ScanProgress? = nil, excluding: Exclusions = .none) -> ScanResult {
         let queue = DirectoryQueue(root: url, progress: progress)
         let volume = volumeID(of: url)
         var total = ScanResult()
@@ -110,11 +114,12 @@ public enum Scanner {
                 // Sem o pool por pasta, os objetos temporários do Foundation só seriam liberados
                 // no fim da varredura (a memória passava de 500 MB em ~/Library).
                 let (counted, subdirs) = autoreleasepool {
-                    countDirectory(dir, volume: volume, seen: seen)
+                    countDirectory(dir, volume: volume, seen: seen, excluding: excluding)
                 }
                 mine.bytes += counted.bytes
                 mine.fileCount += counted.fileCount
                 mine.unreadable += counted.unreadable
+                mine.excluded += counted.excluded
                 queue.finish(adding: subdirs)
                 progress?.add(counted)
             }
@@ -122,6 +127,7 @@ public enum Scanner {
                 total.bytes += mine.bytes
                 total.fileCount += mine.fileCount
                 total.unreadable += mine.unreadable
+                total.excluded += mine.excluded
             }
         }
         return total
@@ -129,7 +135,8 @@ public enum Scanner {
 
     /// Soma os arquivos diretamente em `dir` e devolve as subpastas a visitar.
     /// Uma pasta que não abre conta como um item ilegível.
-    private static func countDirectory(_ dir: URL, volume: NSObject?, seen: LinkSet) -> (ScanResult, [URL]) {
+    private static func countDirectory(_ dir: URL, volume: NSObject?, seen: LinkSet,
+                                       excluding: Exclusions) -> (ScanResult, [URL]) {
         var result = ScanResult()
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: fileKeys, options: [])
@@ -145,7 +152,11 @@ public enum Scanner {
             }
             if values.isSymbolicLink == true { continue }
             if values.isDirectory == true {
-                if !isOtherVolume(values, root: volume) { subdirs.append(entry) }
+                if excluding.contains(entry.path) {
+                    result.excluded += 1
+                } else if !isOtherVolume(values, root: volume) {
+                    subdirs.append(entry)
+                }
             } else if values.isRegularFile == true, seen.isFirstSighting(values) {
                 result.bytes += Int64(values.totalFileAllocatedSize ?? 0)
                 result.fileCount += 1
