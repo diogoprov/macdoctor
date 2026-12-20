@@ -208,7 +208,7 @@ final class RuleSetTests: XCTestCase {
     }
 
     func testRejectsRuleThatTargetsProtectedFolder() throws {
-        let json = #"[{"id":"x","title":"x","path":"~/Documents","risk":"review","action":"trash","note":null}]"#
+        let json = #"{"version":1,"rules":[{"id":"x","title":"x","path":"~/Documents","risk":"review","action":"trash","note":null}]}"#
         let file = FileManager.default.temporaryDirectory
             .appendingPathComponent("rules-\(UUID().uuidString).json")
         try json.write(to: file, atomically: true, encoding: .utf8)
@@ -614,8 +614,104 @@ final class ExclusionTests: XCTestCase {
         func rule(_ id: String, _ path: String) -> Rule {
             Rule(id: id, title: id, path: path, risk: .review, action: .inspect, note: nil)
         }
-        let rules = RuleSet(rules: [rule("keep", "~/keep"), rule("skip", "~/skip"), rule("deep", "~/skip/deep")])
+        let rules = RuleSet(version: 1, rules: [rule("keep", "~/keep"), rule("skip", "~/skip"), rule("deep", "~/skip/deep")])
         let findings = Diagnose.run(rules: rules, home: home, excluding: Exclusions(paths: [dir.appendingPathComponent("skip").path]))
         XCTAssertEqual(findings.map(\.rule.id), ["keep"])
+    }
+}
+
+/// M2: esquema versionado, validação completa e rastreio das fontes.
+final class RuleValidationTests: XCTestCase {
+    private func problems(_ json: String) -> [RuleError] {
+        RuleSet.validate(Data(json.utf8), home: FileManager.default.homeDirectoryForCurrentUser)
+    }
+
+    private let ok = #"{"id":"a","title":"A","path":"~/Library/Caches","risk":"regenerable","action":"trash","note":null}"#
+
+    func testBundledRulesDeclareSupportedVersion() throws {
+        XCTAssertEqual(try RuleSet.bundled().version, RuleSet.supportedVersion)
+    }
+
+    func testValidFileHasNoProblems() {
+        XCTAssertEqual(problems(#"{"version":1,"rules":["# + ok + #"]}"#), [])
+    }
+
+    func testRejectsNewerVersion() {
+        XCTAssertEqual(problems(#"{"version":2,"rules":[]}"#), [.unsupportedVersion(2)])
+    }
+
+    func testRejectsOldBareArrayAndBadJSON() {
+        XCTAssertEqual(problems("[" + ok + "]").count, 1)
+        guard case .invalidFormat = problems("[" + ok + "]").first else { return XCTFail("formato antigo") }
+        guard case .invalidFormat = problems(#"{"version":1,"rules":[{"id":"a"}]}"#).first else { return XCTFail("campo faltando") }
+        guard case .invalidFormat = problems(#"{"version":1,"rules":[{"id":"a","title":"A","path":"~/x","risk":"perigoso","action":"trash","note":null}]}"#).first
+        else { return XCTFail("risco desconhecido") }
+    }
+
+    /// `rules validate` precisa listar todos os problemas, não só o primeiro.
+    func testReportsEveryProblem() {
+        let json = #"{"version":1,"rules":["# + ok + "," + ok + #","# +
+            #"{"id":"docs","title":"D","path":"~/Documents","risk":"review","action":"trash","note":null},"# +
+            #"{"id":"etc","title":"E","path":"/etc","risk":"review","action":"inspect","note":null},"# +
+            #"{"id":" ","title":"","path":"~/Library/Logs","risk":"review","action":"inspect","note":null}]}"#
+        XCTAssertEqual(problems(json), [
+            .duplicateID("a"),
+            .unsafePath(id: "docs", reason: .protectedPath),
+            .unsafePath(id: "etc", reason: .outsideHome),
+            .emptyField(id: " ", field: "id"),
+            .emptyField(id: " ", field: "title"),
+        ])
+    }
+
+    func testLoadThrowsFirstProblem() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("rules-\(UUID().uuidString).json")
+        try #"{"version":3,"rules":[]}"#.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertThrowsError(try RuleSet.load(from: file)) {
+            XCTAssertEqual($0 as? RuleError, .unsupportedVersion(3))
+        }
+    }
+}
+
+/// Regra clean-room (CLAUDE.md): toda regra e toda área de sistema têm uma linha em
+/// `docs/SOURCES.md` dizendo como foi verificada, e não sobram linhas de itens removidos.
+final class SourcesTests: XCTestCase {
+    /// Primeira coluna de cada linha das tabelas de `docs/SOURCES.md`, por tabela, na ordem.
+    private func tableIDs() throws -> [[String]] {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/SOURCES.md")
+        var tables: [[String]] = []
+        var current: [String]? = nil
+        for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines) {
+            guard line.hasPrefix("|") else {
+                if let c = current { tables.append(c); current = nil }
+                continue
+            }
+            let first = line.split(separator: "|", omittingEmptySubsequences: false)[1]
+                .trimmingCharacters(in: .whitespaces)
+            if first == "id" { current = []; continue }      // cabeçalho
+            if first.hasPrefix("---") { continue }            // separador
+            current?.append(first)
+        }
+        if let c = current { tables.append(c) }
+        return tables
+    }
+
+    func testEveryRuleHasASourceRowAndNoStaleRows() throws {
+        let tables = try tableIDs()
+        let rules = Set(try RuleSet.bundled().rules.map(\.id))
+        let rows = Set(try XCTUnwrap(tables.first))
+        XCTAssertEqual(rules.subtracting(rows), [], "regras sem linha na tabela de docs/SOURCES.md")
+        XCTAssertEqual(rows.subtracting(rules), [], "linhas de docs/SOURCES.md sem regra em rules.json")
+    }
+
+    func testEverySystemAreaHasASourceRow() throws {
+        let tables = try tableIDs()
+        XCTAssertGreaterThanOrEqual(tables.count, 2)
+        let rows = Set(tables[1])
+        for area in SystemDiagnosis.areas {
+            XCTAssertTrue(rows.contains(area.id), "área \(area.id) sem linha em docs/SOURCES.md")
+        }
     }
 }
