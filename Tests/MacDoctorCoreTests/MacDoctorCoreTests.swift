@@ -423,3 +423,91 @@ final class ConcurrentScanTests: XCTestCase {
         XCTAssertLessThan(partial.fileCount, full.fileCount)
     }
 }
+
+/// M1: discos externos e de rede.
+final class VolumeTests: XCTestCase {
+    private var dir: URL!
+    private var image: URL!
+    private var mountPoint: URL!
+
+    private func hdiutil(_ args: [String]) throws -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        p.arguments = args
+        try p.run()
+        p.waitUntilExit()
+        return p.terminationStatus
+    }
+
+    // dir/
+    //   outer.bin   20_000 bytes
+    //   mnt/        outro volume (imagem de disco montada), com inner.bin de 300_000 bytes
+    override func setUpWithError() throws {
+        let fm = FileManager.default
+        dir = fm.temporaryDirectory.appendingPathComponent("macdoctor-vol-\(UUID().uuidString)")
+        mountPoint = dir.appendingPathComponent("mnt")
+        try fm.createDirectory(at: mountPoint, withIntermediateDirectories: true)
+        try Data(repeating: 1, count: 20_000).write(to: dir.appendingPathComponent("outer.bin"))
+        image = fm.temporaryDirectory.appendingPathComponent("macdoctor-vol-\(UUID().uuidString).dmg")
+        guard try hdiutil(["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", "mdtest", image.path]) == 0,
+              try hdiutil(["attach", "-quiet", "-nobrowse", "-mountpoint", mountPoint.path, image.path]) == 0
+        else { throw XCTSkip("hdiutil não conseguiu montar a imagem de teste") }
+        try Data(repeating: 1, count: 300_000).write(to: mountPoint.appendingPathComponent("inner.bin"))
+    }
+
+    override func tearDownWithError() throws {
+        _ = try? hdiutil(["detach", "-quiet", "-force", mountPoint.path])
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.removeItem(at: image)
+    }
+
+    /// Critério do roadmap: não entra em outro volume montado dentro da pasta (como `du -skx`).
+    func testScanDoesNotCrossIntoAnotherVolume() {
+        let outer = Scanner.size(of: dir)
+        XCTAssertEqual(outer.fileCount, 1)
+        XCTAssertLessThan(outer.bytes, 300_000)
+        XCTAssertEqual(Scanner.size(of: dir, workers: 1), outer)
+        // Medido diretamente, o volume montado é contado normalmente.
+        let inner = Scanner.size(of: mountPoint)
+        XCTAssertEqual(inner.fileCount, 1)
+        XCTAssertGreaterThanOrEqual(inner.bytes, 300_000)
+    }
+
+    func testTreeDoesNotCrossIntoAnotherVolume() {
+        for depth in 0...2 {
+            let root = Tree.build(at: dir, depth: depth)
+            XCTAssertEqual(root.fileCount, 1, "depth \(depth)")
+            XCTAssertFalse(root.children.contains { $0.name == "mnt" }, "depth \(depth)")
+        }
+    }
+
+    func testVolumeInfoOfMountedImage() throws {
+        let info = try XCTUnwrap(Volumes.info(for: mountPoint))
+        XCTAssertEqual(info.name, "mdtest")
+        // realpath: /var é link para /private/var, e o volume aparece pelo caminho real.
+        let real = try XCTUnwrap(realpath(mountPoint.path, nil))
+        defer { free(real) }
+        XCTAssertEqual(info.path, String(cString: real))
+        XCTAssertGreaterThan(info.totalBytes, 0)
+        XCTAssertEqual(info.usedBytes, info.totalBytes - info.availableBytes)
+        // A pasta em volta da imagem está noutro volume.
+        XCTAssertNotEqual(Volumes.info(for: dir)?.path, info.path)
+    }
+}
+
+final class VolumeListTests: XCTestCase {
+    func testListIncludesStartupVolume() throws {
+        let root = try XCTUnwrap(Volumes.list().first { $0.path == "/" })
+        XCTAssertEqual(root.kind, .internal)
+        XCTAssertGreaterThan(root.totalBytes, 0)
+        XCTAssertLessThanOrEqual(root.availableBytes, root.totalBytes)
+    }
+
+    func testKindClassification() {
+        XCTAssertEqual(Volumes.kind(isLocal: false, isInternal: nil), .network)
+        XCTAssertEqual(Volumes.kind(isLocal: false, isInternal: true), .network)
+        XCTAssertEqual(Volumes.kind(isLocal: true, isInternal: true), .internal)
+        XCTAssertEqual(Volumes.kind(isLocal: true, isInternal: false), .external)
+        XCTAssertEqual(Volumes.kind(isLocal: true, isInternal: nil), .external)
+    }
+}

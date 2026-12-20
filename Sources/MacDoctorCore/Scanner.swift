@@ -63,6 +63,8 @@ public enum Scanner {
     /// Soma o espaço alocado de todos os arquivos regulares sob `url`.
     /// Somente leitura. Symlinks são ignorados (não são seguidos nem contados).
     /// Um arquivo com vários hardlinks conta uma vez só, como no `du`.
+    /// Não entra em outro volume montado dentro de `url` (como `du -x`); para medir esse
+    /// volume, passe o ponto de montagem dele.
     /// `workers: 1` é a varredura sequencial; o total é o mesmo com qualquer número.
     ///
     /// Limitação conhecida: clones APFS (`cp -c`) são arquivos distintos e contam inteiros,
@@ -75,7 +77,20 @@ public enum Scanner {
     /// Chaves lidas de cada arquivo; `Tree` usa as mesmas.
     static let fileKeys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey,
                                              .isDirectoryKey, .isSymbolicLinkKey,
-                                             .fileResourceIdentifierKey, .linkCountKey]
+                                             .fileResourceIdentifierKey, .linkCountKey,
+                                             .volumeIdentifierKey]
+
+    /// Identificador do volume de `url`, para comparar com o das subpastas.
+    static func volumeID(of url: URL) -> NSObject? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
+    }
+
+    /// `true` se a pasta está noutro volume (um ponto de montagem). Sem identificador de um
+    /// dos lados, não dá para saber, e a pasta é medida.
+    static func isOtherVolume(_ values: URLResourceValues, root: NSObject?) -> Bool {
+        guard let root, let id = values.volumeIdentifier as? NSObject else { return false }
+        return !id.isEqual(root)
+    }
 
     /// Como `size(of:)`, mas compartilhando `seen` com o resto da varredura, para que um
     /// hardlink em outra pasta da mesma árvore não seja contado de novo.
@@ -86,6 +101,7 @@ public enum Scanner {
     static func size(of url: URL, seen: LinkSet, workers: Int = defaultWorkers,
                      progress: ScanProgress? = nil) -> ScanResult {
         let queue = DirectoryQueue(root: url, progress: progress)
+        let volume = volumeID(of: url)
         var total = ScanResult()
         let totalLock = NSLock()
         DispatchQueue.concurrentPerform(iterations: max(1, workers)) { _ in
@@ -93,7 +109,9 @@ public enum Scanner {
             while let dir = queue.next() {
                 // Sem o pool por pasta, os objetos temporários do Foundation só seriam liberados
                 // no fim da varredura (a memória passava de 500 MB em ~/Library).
-                let (counted, subdirs) = autoreleasepool { countDirectory(dir, seen: seen) }
+                let (counted, subdirs) = autoreleasepool {
+                    countDirectory(dir, volume: volume, seen: seen)
+                }
                 mine.bytes += counted.bytes
                 mine.fileCount += counted.fileCount
                 mine.unreadable += counted.unreadable
@@ -111,7 +129,7 @@ public enum Scanner {
 
     /// Soma os arquivos diretamente em `dir` e devolve as subpastas a visitar.
     /// Uma pasta que não abre conta como um item ilegível.
-    private static func countDirectory(_ dir: URL, seen: LinkSet) -> (ScanResult, [URL]) {
+    private static func countDirectory(_ dir: URL, volume: NSObject?, seen: LinkSet) -> (ScanResult, [URL]) {
         var result = ScanResult()
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: fileKeys, options: [])
@@ -127,7 +145,7 @@ public enum Scanner {
             }
             if values.isSymbolicLink == true { continue }
             if values.isDirectory == true {
-                subdirs.append(entry)
+                if !isOtherVolume(values, root: volume) { subdirs.append(entry) }
             } else if values.isRegularFile == true, seen.isFirstSighting(values) {
                 result.bytes += Int64(values.totalFileAllocatedSize ?? 0)
                 result.fileCount += 1

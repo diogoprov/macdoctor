@@ -26,14 +26,16 @@ public enum Tree {
     /// então o total da raiz é o mesmo de `Scanner.size(of: url)` (mesmas regras: symlinks ignorados,
     /// hardlinks contados uma vez). Um arquivo com hardlinks em duas pastas conta na primeira
     /// visitada, então a soma dos filhos continua igual ao total do pai.
+    /// Como `Scanner.size`, não entra em outro volume montado dentro de `url`.
     /// `workers` e `progress` valem para as pastas somadas inteiras, como em `Scanner.size`.
     public static func build(at url: URL, depth: Int, workers: Int = Scanner.defaultWorkers,
                              progress: ScanProgress? = nil) -> TreeNode {
-        build(at: url, depth: depth, seen: LinkSet(), workers: workers, progress: progress)
+        build(at: url, depth: depth, volume: Scanner.volumeID(of: url), seen: LinkSet(),
+              workers: workers, progress: progress)
     }
 
-    private static func build(at url: URL, depth: Int, seen: LinkSet, workers: Int,
-                              progress: ScanProgress?) -> TreeNode {
+    private static func build(at url: URL, depth: Int, volume: NSObject?, seen: LinkSet,
+                              workers: Int, progress: ScanProgress?) -> TreeNode {
         guard depth > 0 else {
             let scan = Scanner.size(of: url, seen: seen, workers: workers, progress: progress)
             return TreeNode(name: url.lastPathComponent, path: url.path, bytes: scan.bytes,
@@ -61,8 +63,9 @@ public enum Tree {
             }
             if values.isSymbolicLink == true { continue }
             if values.isDirectory == true {
-                children.append(build(at: entry, depth: depth - 1, seen: seen, workers: workers,
-                                      progress: progress))
+                if Scanner.isOtherVolume(values, root: volume) { continue }
+                children.append(build(at: entry, depth: depth - 1, volume: volume, seen: seen,
+                                      workers: workers, progress: progress))
             } else if values.isRegularFile == true, seen.isFirstSighting(values) {
                 looseBytes += Int64(values.totalFileAllocatedSize ?? 0)
                 looseCount += 1

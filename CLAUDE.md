@@ -6,7 +6,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 ## Estado atual
 
 - M0: concluído (2026-12-20). Build, testes, licença Apache-2.0, CI verde, todas as regras verificadas em `docs/SOURCES.md`, nome "MacDoctor" mantido.
-- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Varredura concorrente pronta (um trabalhador por núcleo; progresso no stderr; Ctrl-C devolve totais parciais). Restante do M1: exclusões, volumes.
+- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Varredura concorrente pronta (um trabalhador por núcleo; progresso no stderr; Ctrl-C devolve totais parciais). `macdoctor volumes` pronto; `scan` e `tree` não atravessam para outro volume (como `du -x`); aviso de volume de rede ainda não testado num NAS montado. Restante do M1: exclusões.
 - M1b: `macdoctor system` (item 4b) pronto; áreas de sistema com fonte em `docs/SOURCES.md`. Próximo: restante do M1 ou `macdoctor cold` (item 5).
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
@@ -48,4 +48,5 @@ swift run macdoctor scan <caminho> [--json]
 swift run macdoctor tree <caminho> [--depth N] [--json]
 swift run macdoctor space [caminho] [--json]
 swift run macdoctor system [--json]
+swift run macdoctor volumes [--json]
 ```

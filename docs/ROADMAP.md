@@ -20,7 +20,7 @@ Cada marco só termina quando o critério **Pronto quando** passa. Marque `[x]` 
 - [x] Espaço "purgeable" e snapshots locais do Time Machine no relatório (`macdoctor space`)
 - [x] Varredura concorrente, com progresso e cancelamento
 - [ ] Lista de exclusões do usuário (arquivo de configuração em `~/.config/macdoctor/`)
-- [ ] Discos externos e de rede: `macdoctor volumes` lista os volumes montados (interno, externo, rede) com capacidade e uso; `tree` e `scan` em `/Volumes/...` não atravessam para outro volume e informam quando o volume é de rede (lento; identificador de arquivo pode faltar)
+- [x] Discos externos e de rede: `macdoctor volumes` lista os volumes montados (interno, externo, rede) com capacidade e uso; `tree` e `scan` em `/Volumes/...` não atravessam para outro volume e informam quando o volume é de rede (lento; identificador de arquivo pode faltar)
 
 **Pronto quando:** soma dos filhos == total do pai; totais batem com `du -sk` (tolerância documentada); a versão concorrente dá o mesmo total que a sequencial e é mais rápida em `~/Library`; `tree` num volume externo bate com `du -skx` e não entra em outro volume montado dentro dele.
 
