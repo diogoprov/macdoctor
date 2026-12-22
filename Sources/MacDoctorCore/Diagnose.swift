@@ -7,6 +7,10 @@ public struct Finding: Codable, Sendable {
     public let bytes: Int64
     public let fileCount: Int
     public let unreadable: Int
+    /// Regra cujo caminho contém este (o achado mais próximo), ex.: o cache do Homebrew dentro
+    /// de `~/Library/Caches`. Esses bytes já estão no achado de fora; `Diagnose.total` não os
+    /// soma de novo.
+    public var insideRuleID: String?
 }
 
 public enum Diagnose {
@@ -18,7 +22,7 @@ public enum Diagnose {
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         excluding: Exclusions = .none
     ) -> [Finding] {
-        rules.rules.compactMap { rule -> Finding? in
+        let findings = rules.rules.compactMap { rule -> Finding? in
             guard let url = try? Safety.validate(path: rule.path, home: home),
                   FileManager.default.fileExists(atPath: url.path),
                   !excluding.covers(url.path)
@@ -33,5 +37,23 @@ public enum Diagnose {
             )
         }
         .sorted { $0.bytes > $1.bytes }
+        return markNested(findings)
+    }
+
+    /// Soma dos achados sem contar duas vezes os que estão dentro de outro achado.
+    public static func total(_ findings: [Finding]) -> Int64 {
+        findings.filter { $0.insideRuleID == nil }.reduce(0) { $0 + $1.bytes }
+    }
+
+    /// Para cada achado, a regra do achado mais próximo que o contém.
+    static func markNested(_ findings: [Finding]) -> [Finding] {
+        findings.map { finding in
+            var marked = finding
+            marked.insideRuleID = findings
+                .filter { finding.resolvedPath.hasPrefix($0.resolvedPath + "/") }
+                .max { $0.resolvedPath.count < $1.resolvedPath.count }?
+                .rule.id
+            return marked
+        }
     }
 }

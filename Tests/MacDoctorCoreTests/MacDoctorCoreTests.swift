@@ -715,3 +715,33 @@ final class SourcesTests: XCTestCase {
         }
     }
 }
+
+/// M2: regras aninhadas (ex.: cache do Homebrew dentro de ~/Library/Caches) não contam duas vezes.
+final class NestedFindingTests: XCTestCase {
+    func testNestedFindingIsMarkedAndLeftOutOfTotal() throws {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("macdoctor-nest-\(UUID().uuidString)")
+        try fm.createDirectory(at: tmp.appendingPathComponent("Caches/Tool/deep"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: tmp.appendingPathComponent("Other"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tmp) }
+        try Data(repeating: 1, count: 100_000).write(to: tmp.appendingPathComponent("Caches/Tool/deep/a.bin"))
+        try Data(repeating: 1, count: 10_000).write(to: tmp.appendingPathComponent("Caches/b.bin"))
+        try Data(repeating: 1, count: 5_000).write(to: tmp.appendingPathComponent("Other/c.bin"))
+
+        func rule(_ id: String, _ path: String) -> Rule {
+            Rule(id: id, title: id, path: path, risk: .review, action: .inspect, note: nil)
+        }
+        let rules = RuleSet(version: 1, rules: [
+            rule("caches", "~/Caches"), rule("tool", "~/Caches/Tool"),
+            rule("deep", "~/Caches/Tool/deep"), rule("other", "~/Other"),
+        ])
+        let findings = Diagnose.run(rules: rules, home: tmp)
+        let byID = Dictionary(uniqueKeysWithValues: findings.map { ($0.rule.id, $0) })
+        XCTAssertNil(byID["caches"]?.insideRuleID)
+        XCTAssertEqual(byID["tool"]?.insideRuleID, "caches")
+        XCTAssertEqual(byID["deep"]?.insideRuleID, "tool", "o achado mais próximo que contém")
+        XCTAssertNil(byID["other"]?.insideRuleID)
+        let caches = try XCTUnwrap(byID["caches"]), other = try XCTUnwrap(byID["other"])
+        XCTAssertEqual(Diagnose.total(findings), caches.bytes + other.bytes)
+    }
+}

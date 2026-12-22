@@ -139,8 +139,11 @@ case "diagnose":
         for f in findings {
             print("\(bytesString(f.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) [\(f.rule.risk.rawValue)] \(f.rule.title) → \(f.rule.action.rawValue)")
             print("           \(f.resolvedPath)")
+            if let outer = f.insideRuleID {
+                print("           (dentro de \(outer); não entra de novo no total)")
+            }
         }
-        let total = findings.reduce(Int64(0)) { $0 + $1.bytes }
+        let total = Diagnose.total(findings)
         print("\nTotal analisado: \(bytesString(total))")
         if !exclusions.paths.isEmpty {
             print("Lista de exclusões ativa: \(exclusions.paths.count) pastas (\(Exclusions.defaultFile().path)).")
