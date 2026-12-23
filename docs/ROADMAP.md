@@ -42,7 +42,8 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 - [x] Esquema de regras com campo `version` e comando `macdoctor rules validate`
 - [x] Regras de ferramentas de desenvolvedor (Homebrew, npm, pip e uv), cada uma verificada antes de entrar; regras aninhadas não contam duas vezes no total
-- [ ] Detector de sobras de apps removidos em `Application Support` (comparando com os apps instalados), sempre com risco `review`
+- [x] Detector de sobras de apps removidos em `Application Support` (comparando com os apps instalados), sempre com risco `review` (`macdoctor leftovers`)
+- [ ] Conferir `macdoctor leftovers` num Mac real e completar, com fonte, a lista de pastas do macOS ignoradas
 - [x] Teste automático: todo `id` de `rules.json` aparece em `docs/SOURCES.md` (e toda linha da tabela tem regra; áreas do `system` também)
 
 **Pronto quando:** regras inválidas ou fora de `$HOME` são rejeitadas por teste; nenhuma regra nova sem fonte registrada.

@@ -38,3 +38,14 @@ Só diagnóstico: nenhuma destas áreas vira regra ou ação, e `Safety.validate
 | opt | Observação própria: `brew --prefix` devolve `/opt/homebrew` neste Mac (Apple Silicon). `brew help cleanup`: remove downloads antigos e versões antigas de fórmulas. O `man hier` não descreve `/opt`; a descrição "software de terceiros" vem da observação. | verificada |
 | private-var | `man hier`: `/var` guarda logs e arquivos temporários e transitórios; `var/folders` guarda temporários e caches por usuário. `/var` é link para `/private/var` (observação própria). Sem privilégio, ~275 itens são ilegíveis. Sem fonte oficial para "como liberar". | verificada (sem orientação) |
 | snapshots locais | Apple Support, "About Time Machine local snapshots" (lida em 2026-12-20): o Mac conta o espaço dos snapshots como disponível; o Time Machine os apaga com o tempo ou quando precisa de espaço; para apagar à mão, mudar a frequência de backup para Manual, esperar e voltar. <https://support.apple.com/en-us/102154> | verificada |
+
+## Pastas ignoradas pelo detector de sobras (`macdoctor leftovers`, M2)
+
+O critério do detector vem da Apple, *File System Programming Guide* (lido em 2026-12-23). "File System Basics", Tabela 1-3: o conteúdo de `Application Support` deve ficar numa subpasta com o nome do bundle ID do app ou da empresa. <https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html>. "macOS Library Directory Details", Tabela A-1: a pasta pode conter dados do usuário, o que sustenta o risco `review`. <https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/MacOSXDirectories/MacOSXDirectories.html>. É uma convenção, não uma garantia: há apps que usam outros nomes.
+
+Esta tabela lista as pastas do macOS que o detector não avalia. Pasta nova só entra depois de conferida num Mac.
+
+| id | Como foi verificada | Status |
+|---|---|---|
+| com.apple.* | Inferência a partir da convenção acima (pasta com o nome do bundle ID) e do prefixo `com.apple.` dos apps da Apple. Falta conferir num Mac quais pastas existem com esse prefixo. | parcial |
+| MobileSync | Backups de iPhone e iPad: mesma fonte da regra ios-backups (Apple Support 108809). <https://support.apple.com/en-us/108809> | verificada |

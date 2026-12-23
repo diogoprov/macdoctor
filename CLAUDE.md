@@ -6,9 +6,9 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 ## Estado atual
 
 - M0: concluído (2026-12-20). Build, testes, licença Apache-2.0, CI verde, todas as regras verificadas em `docs/SOURCES.md`, nome "MacDoctor" mantido.
-- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Varredura concorrente pronta (um trabalhador por núcleo; progresso no stderr; Ctrl-C devolve totais parciais). `macdoctor volumes` pronto; `scan` e `tree` não atravessam para outro volume (como `du -x`); aviso de volume de rede ainda não testado num NAS montado. Lista de exclusões pronta (`~/.config/macdoctor/exclusions.txt`; vale para `scan`, `tree` e `diagnose`, não para `system`). M1 concluído (falta só o teste com o NAS).
+- M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Varredura concorrente pronta (um trabalhador por núcleo; progresso no stderr; Ctrl-C devolve totais parciais). `macdoctor volumes` pronto; `scan` e `tree` não atravessam para outro volume (como `du -x`); aviso de volume de rede ainda não testado num NAS montado. Lista de exclusões pronta (`~/.config/macdoctor/exclusions.txt`; vale para `scan`, `tree`, `diagnose` e `leftovers`, não para `system`). M1 concluído (falta só o teste com o NAS).
 - M1b: `macdoctor system` (item 4b) pronto; áreas de sistema com fonte em `docs/SOURCES.md`. Próximo: `macdoctor cold` (item 5) ou M2.
-- M2: `rules.json` com `version` e `macdoctor rules validate` prontos; teste garante que toda regra e área tem linha em `docs/SOURCES.md`. Regras de Homebrew, npm, pip e uv prontas (uv só com `uv cache prune/clean`, nunca apagar a pasta); `diagnose` não soma duas vezes regras aninhadas. Restante do M2: detector de sobras de apps.
+- M2: `rules.json` com `version` e `macdoctor rules validate` prontos; teste garante que toda regra e área tem linha em `docs/SOURCES.md`. Regras de Homebrew, npm, pip e uv prontas (uv só com `uv cache prune/clean`, nunca apagar a pasta); `diagnose` não soma duas vezes regras aninhadas. `macdoctor leftovers` (sobras de apps em `Application Support`, sempre `review`) pronto; falta conferir a saída no Mac do autor e completar, com fonte, a lista de pastas do macOS ignoradas (`Leftovers.ignoredNames`).
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
@@ -45,6 +45,7 @@ Versão completa, com marcos M0–M8, critérios e riscos: `docs/ROADMAP.md`. Re
 swift build
 swift test
 swift run macdoctor diagnose [--json] [--rules arquivo.json]
+swift run macdoctor leftovers [--json]
 swift run macdoctor rules validate [arquivo.json]
 swift run macdoctor scan <caminho> [--json]
 swift run macdoctor tree <caminho> [--depth N] [--json]

@@ -6,6 +6,7 @@ macdoctor — diagnóstico de disco do Mac (somente leitura)
 
 USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
+  macdoctor leftovers [--json]                     (possíveis sobras de apps removidos)
   macdoctor rules validate [arquivo.json]          (regras do pacote por padrão)
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
@@ -14,7 +15,7 @@ USO:
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree e diagnose pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
@@ -152,6 +153,44 @@ case "diagnose":
             print("Aviso: alguns itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }
     }
+
+case "leftovers":
+    let exclusions = loadExclusions()
+    let (outcome, interrupted) = measuring { progress in
+        Result { try Leftovers.run(excluding: exclusions, progress: progress) }
+    }
+    let report: LeftoverReport
+    do {
+        report = try outcome.get()
+    } catch Leftovers.LeftoverError.noAppsFound {
+        fail("Nenhum app instalado foi encontrado; sem eles não dá para dizer o que é sobra.")
+    } catch {
+        fail("Não foi possível ler ~/Library/Application Support: \(error.localizedDescription)")
+    }
+    if wantsJSON {
+        printJSON(report)
+    } else {
+        for l in report.leftovers {
+            let mark = l.unreadable > 0 ? "  [\(l.unreadable) ilegíveis]" : ""
+            print("\(bytesString(l.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) [\(l.risk.rawValue)] \(l.name)\(mark)")
+            print("           \(l.path)")
+        }
+        let total = report.leftovers.reduce(0) { $0 + $1.bytes }
+        print("\nPossíveis sobras: \(report.leftovers.count) pastas, \(bytesString(total)) (comparadas com \(report.appCount) apps instalados)")
+        if !report.doubtful.isEmpty {
+            print("Em dúvida, não listadas como sobra (lembram um app instalado): \(report.doubtful.joined(separator: ", "))")
+        }
+        for folder in report.unreadableAppFolders {
+            print("Aviso: \(folder) não pôde ser lida; apps dentro dela podem aparecer como removidos.")
+        }
+        print("""
+
+        É só um indício. Confira cada pasta antes de apagar: ela pode ter dados seus, ser do
+        próprio macOS, de uma ferramenta de linha de comando ou de um app instalado fora de
+        /Applications e ~/Applications. Para ignorar uma pasta, use a lista de exclusões.
+        """)
+    }
+    if interrupted { exit(130) }
 
 case "scan":
     guard args.count >= 2 else { fail(usage) }
