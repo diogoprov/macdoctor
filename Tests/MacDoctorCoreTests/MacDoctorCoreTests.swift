@@ -783,7 +783,7 @@ final class LeftoverTests: XCTestCase {
         try Data(repeating: 1, count: bytes).write(to: dir.appendingPathComponent("dados.bin"))
     }
 
-    private func run(excluding: Exclusions = .none) throws -> LeftoverReport {
+    private func detect(excluding: Exclusions = .none) throws -> LeftoverReport {
         try Leftovers.run(home: home, appFolders: [appFolder], excluding: excluding)
     }
 
@@ -802,7 +802,7 @@ final class LeftoverTests: XCTestCase {
         try FileManager.default.createSymbolicLink(
             at: support.appendingPathComponent("Atalho"), withDestinationURL: home)
 
-        let report = try run()
+        let report = try detect()
         XCTAssertEqual(report.appCount, 2)
         XCTAssertEqual(report.leftovers.map(\.name), ["Zebra", "com.sumiu.app"], "da maior para a menor")
         XCTAssertTrue(report.leftovers.allSatisfy { $0.risk == .review })
@@ -818,12 +818,12 @@ final class LeftoverTests: XCTestCase {
         try makeSupport("Zebra")
         let exclusions = Exclusions.parse("~/Library/Application Support/Zebra", home: home)
         XCTAssertEqual(exclusions.paths.count, 1)
-        XCTAssertEqual(try run(excluding: exclusions).leftovers, [])
+        XCTAssertEqual(try detect(excluding: exclusions).leftovers, [])
     }
 
     func testWithoutAppsNothingIsCalledLeftover() throws {
         try makeSupport("Zebra")
-        XCTAssertThrowsError(try run()) {
+        XCTAssertThrowsError(try detect()) {
             XCTAssertEqual($0 as? Leftovers.LeftoverError, .noAppsFound)
         }
     }
@@ -834,14 +834,14 @@ final class LeftoverTests: XCTestCase {
         try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
-        XCTAssertEqual(try run().unreadableAppFolders.count, 1)
+        XCTAssertEqual(try detect().unreadableAppFolders.count, 1)
     }
 
     func testAppWithoutInfoPlistStillCountsByFileName() throws {
         try FileManager.default.createDirectory(
             at: appFolder.appendingPathComponent("Zebra.app"), withIntermediateDirectories: true)
         try makeSupport("Zebra")
-        XCTAssertEqual(try run().leftovers, [])
+        XCTAssertEqual(try detect().leftovers, [])
     }
 
     func testMatchLevels() {
