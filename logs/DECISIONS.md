@@ -105,3 +105,23 @@
 - **Aninhamento:** os caches do Homebrew e do pip ficam dentro de `~/Library/Caches` (regra user-caches), e o "Total analisado" os somava duas vezes. `Finding.insideRuleID` aponta o achado mais próximo que contém o outro, e `Diagnose.total` soma só os de fora; o texto marca os de dentro. Rejeitado: tirar os bytes de dentro do achado de fora (o número de cada regra deixaria de bater com o `du` da pasta).
 - **uv e espaço liberado:** a documentação do uv diz que arquivos do cache podem ser compartilhados por hardlinks e clones com os ambientes; como o MacDoctor conta clones inteiros (como o `du`), o espaço liberado pode ser menor que o medido. Isso está na nota da regra.
 - **Verificação (2026-12-20):** `rules validate` OK com 12 regras; as quatro regras novas e user-caches dão razão 1,0000 contra `du -sk`; `uv cache size` informa 15,8 GiB (16,96 GB), igual aos 16,98 GB medidos; total do `diagnose` 43,90 GB contra 44,21 GB da soma ingênua (diferença = Homebrew + pip). 50 testes.
+
+## 2026-12-23 14:48 America/Campo_Grande — M2: detector de sobras (`macdoctor leftovers`)
+- **Comparação em três níveis.** Instalado: a pasta tem o bundle ID do app (ou começa com ele) ou o nome exato. Em dúvida: mesma empresa no bundle ID, ou um nome contém o outro (mínimo de 4 letras). Sobra: nenhum dos dois. As pastas em dúvida não são listadas como sobra, mas os nomes aparecem na saída. Consequência aceita: a sobra de um app removido fica "em dúvida" se outro app da mesma empresa continua instalado.
+- **Onde procura apps:** `/Applications`, `/System/Applications` e `~/Applications`, com subpastas, sem entrar nos `.app`. App instalado em outro lugar aparece como removido; a saída avisa. Sem nenhum app encontrado, o comando falha em vez de chamar tudo de sobra.
+- **Comando separado do `diagnose`:** as sobras não vêm de `rules.json` e são só indício; somá-las ao "Total analisado" misturaria palpite com regra verificada. Só o primeiro nível de `Application Support` é avaliado.
+- **Pastas do macOS:** ignoradas só `com.apple.*` e `MobileSync`, as que têm base em `docs/SOURCES.md`. Outras pastas do sistema sem nome de bundle ID vão aparecer como sobra até serem conferidas num Mac e incluídas; um teste exige a linha na tabela.
+- **Verificação:** escrito num ambiente Linux sem Swift; build e testes (apps e pastas simulados) só no CI em macOS. **Pendente:** rodar no Mac do autor e conferir os tamanhos com `du -sk`.
+
+## 2026-12-26 17:37 America/Campo_Grande — Roadmap: OpenClaw no NAS (M4)
+- **Informação do autor:** o NAS de uso previsto tem o OpenClaw instalado. Entrou no M4 como requisito (pasta de arquivo separada) e na tabela de riscos.
+- **Por que importa:** segundo o README do projeto (lido em 2026-12-26, <https://github.com/openclaw/openclaw>), as ferramentas dele rodam no próprio host na sessão principal, a menos que o sandbox seja configurado. Conferir o hash na cópia não protege de mudanças feitas depois.
+- **Não verificado:** como o OpenClaw está instalado neste NAS (contêiner ou não) e quais pastas ele alcança. Conferir antes de implementar o M4. Nenhuma integração com o OpenClaw foi planejada.
+
+## 2026-12-26 17:43 America/Campo_Grande — Roadmap: integração com o OpenClaw (M5b)
+- **Pedido do autor:** avaliar a integração com o OpenClaw que roda no NAS. É viável segundo a documentação oficial (lida em 2026-12-26); nada foi testado. Substitui o "nenhuma integração planejada" da entrada anterior.
+- **Etapa 1, envio pelo Mac:** o webhook aceita `POST /hooks/agent` com token e vem desligado por padrão (<https://docs.openclaw.ai/automation/cron-jobs/webhooks.md>). Escolhida primeiro porque o OpenClaw não ganha acesso ao Mac.
+- **Etapa 2, consulta pelo OpenClaw:** um Mac pode ser "node" de um Gateway remoto (<https://docs.openclaw.ai/nodes/node-host.md>). Adiada: depois do pareamento aprovado, o padrão das aprovações de execução é `full`, sem perguntar (<https://docs.openclaw.ai/tools/exec-approvals.md>), e a lista de uma skill não limita o que o agente faz no shell (<https://docs.openclaw.ai/tools/skills.md>). Exige lista de comandos permitidos antes de conectar.
+- **Motor sem rede:** o envio fica num script de exemplo, para manter o M7 ("tudo local, sem telemetria") e o motor somente leitura.
+- **Privacidade:** o conteúdo enviado pode chegar ao provedor do modelo configurado no OpenClaw; por isso o resumo vai sem caminhos.
+- **Não verificado:** versão, instalação e configuração do OpenClaw neste NAS; páginas de MCP e de payloads de tarefas agendadas não foram lidas.

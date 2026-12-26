@@ -42,7 +42,8 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 - [x] Esquema de regras com campo `version` e comando `macdoctor rules validate`
 - [x] Regras de ferramentas de desenvolvedor (Homebrew, npm, pip e uv), cada uma verificada antes de entrar; regras aninhadas não contam duas vezes no total
-- [ ] Detector de sobras de apps removidos em `Application Support` (comparando com os apps instalados), sempre com risco `review`
+- [x] Detector de sobras de apps removidos em `Application Support` (comparando com os apps instalados), sempre com risco `review` (`macdoctor leftovers`)
+- [ ] Conferir `macdoctor leftovers` num Mac real e completar, com fonte, a lista de pastas do macOS ignoradas
 - [x] Teste automático: todo `id` de `rules.json` aparece em `docs/SOURCES.md` (e toda linha da tabela tem regra; áreas do `system` também)
 
 **Pronto quando:** regras inválidas ou fora de `$HOME` são rejeitadas por teste; nenhuma regra nova sem fonte registrada.
@@ -63,6 +64,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [ ] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
 - [ ] Manifesto JSON de tudo que foi movido e comando `restore`
 - [ ] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
+- [ ] NAS que também roda serviços: o NAS de uso previsto tem o OpenClaw (assistente de IA) instalado. Gravar só numa pasta de arquivo escolhida pelo usuário, nunca nas pastas do serviço; documentar que um serviço com acesso a essa pasta pode ler, alterar ou apagar os arquivos, e recomendar que ele fique sem acesso a ela
 - [ ] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também liberam pouco, e como identificá-los fica a verificar antes da implementação
 - [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`
 
@@ -78,6 +80,18 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [ ] Saída `--json` para cada diagnóstico e relatório único `macdoctor report`
 
 **Pronto quando:** cada diagnóstico tem teste com saída simulada (parsing) e tem comportamento definido quando o comando ou a permissão não está disponível.
+
+## M5b — Integração com o OpenClaw (opcional)
+
+O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca executa ações do MacDoctor. Depende do `macdoctor report` (M5).
+
+- [ ] Etapa 1, o Mac envia: exemplo de script, fora do motor, que manda o resumo do `macdoctor report --json` ao webhook do OpenClaw (`POST /hooks/agent`, com token). O `macdoctor` em si continua sem acesso à rede
+- [ ] Resumo sem nomes de arquivos nem caminhos pessoais por padrão (só categorias, tamanhos e contagens); mostrar o conteúdo antes do primeiro envio
+- [ ] Token fora do repositório e do script; tráfego só por Tailscale ou túnel SSH
+- [ ] Etapa 2, o OpenClaw consulta (só se a etapa 1 não bastar): Mac como "node" e uma skill que chama apenas comandos de leitura do `macdoctor`, com lista de comandos permitidos definida antes de conectar
+- [ ] Documentar os riscos e como desligar a integração
+
+**Pronto quando:** o resumo chega ao OpenClaw num teste real; sem configuração, nada é enviado; um teste mostra que o resumo não contém caminhos; na etapa 2, um comando fora da lista (inclusive `trash` e mover ao NAS) é recusado.
 
 ## M6 — App SwiftUI
 
@@ -152,4 +166,6 @@ Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada
 | Apagar algo importante | Motor somente leitura até o M3; Lixeira em vez de `removeItem`; pastas protegidas; `--dry-run` por padrão |
 | Regra errada em versão futura do macOS | Fonte registrada por regra; teste de validação; nível `review` quando houver dúvida |
 | Cópia ao NAS corrompida | Hash conferido antes de tocar no original; manifesto e `restore` |
+| Arquivo alterado ou apagado no NAS depois da cópia, por outro serviço (ex.: OpenClaw) | Pasta de arquivo sem acesso para o serviço; `restore` confere o SHA-256 do manifesto e avisa se não bater |
+| Assistente de IA com acesso ao Mac (M5b) | Etapa 1 só envia, sem dar acesso ao Mac; na etapa 2, lista de comandos só de leitura, porque o padrão do OpenClaw para nodes é executar sem perguntar |
 | Contaminação do clean-room | Proibido olhar código ou listas de apps comerciais; `SOURCES.md` obrigatório |
