@@ -64,6 +64,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [ ] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
 - [ ] Manifesto JSON de tudo que foi movido e comando `restore`
 - [ ] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
+- [ ] NAS que também roda serviços: o NAS de uso previsto tem o OpenClaw (assistente de IA) instalado. Gravar só numa pasta de arquivo escolhida pelo usuário, nunca nas pastas do serviço; documentar que um serviço com acesso a essa pasta pode ler, alterar ou apagar os arquivos, e recomendar que ele fique sem acesso a ela
 - [ ] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também liberam pouco, e como identificá-los fica a verificar antes da implementação
 - [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`
 
@@ -153,4 +154,5 @@ Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada
 | Apagar algo importante | Motor somente leitura até o M3; Lixeira em vez de `removeItem`; pastas protegidas; `--dry-run` por padrão |
 | Regra errada em versão futura do macOS | Fonte registrada por regra; teste de validação; nível `review` quando houver dúvida |
 | Cópia ao NAS corrompida | Hash conferido antes de tocar no original; manifesto e `restore` |
+| Arquivo alterado ou apagado no NAS depois da cópia, por outro serviço (ex.: OpenClaw) | Pasta de arquivo sem acesso para o serviço; `restore` confere o SHA-256 do manifesto e avisa se não bater |
 | Contaminação do clean-room | Proibido olhar código ou listas de apps comerciais; `SOURCES.md` obrigatório |

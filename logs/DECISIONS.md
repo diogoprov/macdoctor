@@ -112,3 +112,8 @@
 - **Comando separado do `diagnose`:** as sobras não vêm de `rules.json` e são só indício; somá-las ao "Total analisado" misturaria palpite com regra verificada. Só o primeiro nível de `Application Support` é avaliado.
 - **Pastas do macOS:** ignoradas só `com.apple.*` e `MobileSync`, as que têm base em `docs/SOURCES.md`. Outras pastas do sistema sem nome de bundle ID vão aparecer como sobra até serem conferidas num Mac e incluídas; um teste exige a linha na tabela.
 - **Verificação:** escrito num ambiente Linux sem Swift; build e testes (apps e pastas simulados) só no CI em macOS. **Pendente:** rodar no Mac do autor e conferir os tamanhos com `du -sk`.
+
+## 2026-12-26 17:37 America/Campo_Grande — Roadmap: OpenClaw no NAS (M4)
+- **Informação do autor:** o NAS de uso previsto tem o OpenClaw instalado. Entrou no M4 como requisito (pasta de arquivo separada) e na tabela de riscos.
+- **Por que importa:** segundo o README do projeto (lido em 2026-12-26, <https://github.com/openclaw/openclaw>), as ferramentas dele rodam no próprio host na sessão principal, a menos que o sandbox seja configurado. Conferir o hash na cópia não protege de mudanças feitas depois.
+- **Não verificado:** como o OpenClaw está instalado neste NAS (contêiner ou não) e quais pastas ele alcança. Conferir antes de implementar o M4. Nenhuma integração com o OpenClaw foi planejada.
