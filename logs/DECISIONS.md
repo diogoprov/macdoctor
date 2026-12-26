@@ -117,3 +117,11 @@
 - **Informação do autor:** o NAS de uso previsto tem o OpenClaw instalado. Entrou no M4 como requisito (pasta de arquivo separada) e na tabela de riscos.
 - **Por que importa:** segundo o README do projeto (lido em 2026-12-26, <https://github.com/openclaw/openclaw>), as ferramentas dele rodam no próprio host na sessão principal, a menos que o sandbox seja configurado. Conferir o hash na cópia não protege de mudanças feitas depois.
 - **Não verificado:** como o OpenClaw está instalado neste NAS (contêiner ou não) e quais pastas ele alcança. Conferir antes de implementar o M4. Nenhuma integração com o OpenClaw foi planejada.
+
+## 2026-12-26 17:43 America/Campo_Grande — Roadmap: integração com o OpenClaw (M5b)
+- **Pedido do autor:** avaliar a integração com o OpenClaw que roda no NAS. É viável segundo a documentação oficial (lida em 2026-12-26); nada foi testado. Substitui o "nenhuma integração planejada" da entrada anterior.
+- **Etapa 1, envio pelo Mac:** o webhook aceita `POST /hooks/agent` com token e vem desligado por padrão (<https://docs.openclaw.ai/automation/cron-jobs/webhooks.md>). Escolhida primeiro porque o OpenClaw não ganha acesso ao Mac.
+- **Etapa 2, consulta pelo OpenClaw:** um Mac pode ser "node" de um Gateway remoto (<https://docs.openclaw.ai/nodes/node-host.md>). Adiada: depois do pareamento aprovado, o padrão das aprovações de execução é `full`, sem perguntar (<https://docs.openclaw.ai/tools/exec-approvals.md>), e a lista de uma skill não limita o que o agente faz no shell (<https://docs.openclaw.ai/tools/skills.md>). Exige lista de comandos permitidos antes de conectar.
+- **Motor sem rede:** o envio fica num script de exemplo, para manter o M7 ("tudo local, sem telemetria") e o motor somente leitura.
+- **Privacidade:** o conteúdo enviado pode chegar ao provedor do modelo configurado no OpenClaw; por isso o resumo vai sem caminhos.
+- **Não verificado:** versão, instalação e configuração do OpenClaw neste NAS; páginas de MCP e de payloads de tarefas agendadas não foram lidas.

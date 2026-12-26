@@ -27,7 +27,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 
 ## Roadmap (cada item tem um critério de verificação)
 
-Versão completa, com marcos M0–M8, critérios e riscos: `docs/ROADMAP.md`. Resumo:
+Versão completa, com marcos M0–M8 (e M5b, integração opcional com o OpenClaw), critérios e riscos: `docs/ROADMAP.md`. Resumo:
 
 1. **Build verde** → `swift build && swift test`.
 2. **`macdoctor tree <caminho> --depth N`** (estilo Space Lens, em texto/JSON) → soma dos filhos == total do pai; confere com `du -sk`.

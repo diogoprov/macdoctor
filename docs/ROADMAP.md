@@ -81,6 +81,18 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 **Pronto quando:** cada diagnóstico tem teste com saída simulada (parsing) e tem comportamento definido quando o comando ou a permissão não está disponível.
 
+## M5b — Integração com o OpenClaw (opcional)
+
+O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca executa ações do MacDoctor. Depende do `macdoctor report` (M5).
+
+- [ ] Etapa 1, o Mac envia: exemplo de script, fora do motor, que manda o resumo do `macdoctor report --json` ao webhook do OpenClaw (`POST /hooks/agent`, com token). O `macdoctor` em si continua sem acesso à rede
+- [ ] Resumo sem nomes de arquivos nem caminhos pessoais por padrão (só categorias, tamanhos e contagens); mostrar o conteúdo antes do primeiro envio
+- [ ] Token fora do repositório e do script; tráfego só por Tailscale ou túnel SSH
+- [ ] Etapa 2, o OpenClaw consulta (só se a etapa 1 não bastar): Mac como "node" e uma skill que chama apenas comandos de leitura do `macdoctor`, com lista de comandos permitidos definida antes de conectar
+- [ ] Documentar os riscos e como desligar a integração
+
+**Pronto quando:** o resumo chega ao OpenClaw num teste real; sem configuração, nada é enviado; um teste mostra que o resumo não contém caminhos; na etapa 2, um comando fora da lista (inclusive `trash` e mover ao NAS) é recusado.
+
 ## M6 — App SwiftUI
 
 - [ ] Novo target usando o mesmo `MacDoctorCore`, sem duplicar lógica
@@ -155,4 +167,5 @@ Levantamento de 2026-12-05, feito **só a partir das páginas oficiais** de cada
 | Regra errada em versão futura do macOS | Fonte registrada por regra; teste de validação; nível `review` quando houver dúvida |
 | Cópia ao NAS corrompida | Hash conferido antes de tocar no original; manifesto e `restore` |
 | Arquivo alterado ou apagado no NAS depois da cópia, por outro serviço (ex.: OpenClaw) | Pasta de arquivo sem acesso para o serviço; `restore` confere o SHA-256 do manifesto e avisa se não bater |
+| Assistente de IA com acesso ao Mac (M5b) | Etapa 1 só envia, sem dar acesso ao Mac; na etapa 2, lista de comandos só de leitura, porque o padrão do OpenClaw para nodes é executar sem perguntar |
 | Contaminação do clean-room | Proibido olhar código ou listas de apps comerciais; `SOURCES.md` obrigatório |
