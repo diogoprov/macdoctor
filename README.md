@@ -10,6 +10,7 @@ Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, apont
 swift run macdoctor diagnose
 swift run macdoctor diagnose --json
 swift run macdoctor trash user-caches  # simula mandar para a Lixeira; --apply executa, com confirmação
+swift run macdoctor cold ~/Documents --days 365 --min-size 1GB   # arquivos grandes sem uso
 swift run macdoctor leftovers      # pastas de Application Support sem app instalado (só indício)
 swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches
@@ -22,7 +23,7 @@ swift run macdoctor system --json
 swift run macdoctor volumes        # discos internos, externos e de rede
 ```
 
-Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
+Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `cold`, `trash`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
 
 ```
 # ~/.config/macdoctor/exclusions.txt

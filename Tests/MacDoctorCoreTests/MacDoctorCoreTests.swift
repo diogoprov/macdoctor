@@ -919,3 +919,119 @@ final class LeftoverTests: XCTestCase {
         XCTAssertEqual(Leftovers.match("com.outra.coisa", apps: apps), .none)
     }
 }
+
+/// M4: arquivos grandes e sem uso, com datas conhecidas.
+final class ColdTests: XCTestCase {
+    private let fm = FileManager.default
+    private var dir: URL!
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var lastUsed: [String: Date] = [:]
+
+    override func setUpWithError() throws {
+        dir = fm.temporaryDirectory.appendingPathComponent("macdoctor-cold-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        lastUsed = [:]
+    }
+
+    override func tearDownWithError() throws {
+        try? fm.removeItem(at: dir)
+    }
+
+    private func daysAgo(_ days: Double) -> Date { now.addingTimeInterval(-days * 86_400) }
+
+    private func write(_ path: String, bytes: Int = 200_000, modified days: Double, used: Double? = nil) throws {
+        let url = dir.appendingPathComponent(path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 3, count: bytes).write(to: url)
+        try fm.setAttributes([.modificationDate: daysAgo(days)], ofItemAtPath: url.path)
+        lastUsed[url.lastPathComponent] = used.map(daysAgo)
+    }
+
+    private func find(excluding: Exclusions = .none, progress: ScanProgress? = nil) -> ColdReport {
+        Cold.find(in: dir, days: 180, minBytes: 100_000, now: now, excluding: excluding, progress: progress) {
+            self.lastUsed[$0.lastPathComponent]
+        }
+    }
+
+    private func names(_ report: ColdReport) -> [String] {
+        report.files.map { ($0.path as NSString).lastPathComponent }
+    }
+
+    func testUsesTheMostRecentOfLastUseAndModification() throws {
+        try write("sem-spotlight-velho", bytes: 400_000, modified: 200)
+        try write("sem-spotlight-novo", modified: 10)
+        try write("usado-ha-pouco", modified: 900, used: 5)
+        try write("usado-ha-muito", bytes: 300_000, modified: 900, used: 300)
+        try write("alterado-depois-do-uso", modified: 5, used: 900)
+        try write("pequeno", bytes: 1_000, modified: 900)
+        let report = find()
+        XCTAssertEqual(names(report), ["sem-spotlight-velho", "usado-ha-muito"], "do maior para o menor")
+        XCTAssertEqual(report.files.map(\.dateSource), [.modified, .lastUsed])
+        XCTAssertEqual(report.files.map(\.lastActivity), [daysAgo(200), daysAgo(300)])
+        XCTAssertEqual(report.bytes, report.files.reduce(0) { $0 + $1.bytes })
+    }
+
+    func testExactlyAtTheLimitIsCold() throws {
+        try write("no-limite", modified: 180)
+        try write("quase", modified: 179.9)
+        XCTAssertEqual(names(find()), ["no-limite"])
+    }
+
+    /// Mover um arquivo de dentro de um pacote (ex.: biblioteca do Fotos) estragaria o pacote.
+    func testPackageIsOneItem() throws {
+        try write("Velho.app/Contents/a.bin", bytes: 300_000, modified: 400)
+        try write("Velho.app/Contents/b.bin", bytes: 300_000, modified: 300)
+        try write("Ativo.app/Contents/a.bin", bytes: 300_000, modified: 400)
+        try write("Ativo.app/Contents/b.txt", bytes: 10, modified: 1)
+        for app in ["Velho.app", "Ativo.app"] {
+            for sub in ["Contents", ""] {
+                try fm.setAttributes([.modificationDate: daysAgo(500)],
+                                     ofItemAtPath: dir.appendingPathComponent(app).appendingPathComponent(sub).path)
+            }
+        }
+        let report = find()
+        XCTAssertEqual(names(report), ["Velho.app"])
+        let item = try XCTUnwrap(report.files.first)
+        XCTAssertTrue(item.isPackage)
+        XCTAssertEqual(item.lastActivity, daysAgo(300), "vale o conteúdo mais recente")
+        XCTAssertEqual(item.bytes, Scanner.size(of: dir.appendingPathComponent("Velho.app")).bytes)
+    }
+
+    func testSkipsHiddenSymlinksExcludedAndRepeatedHardlinks() throws {
+        try write("visivel", modified: 400)
+        try write(".oculta/a", modified: 400)
+        try write("fora/b", modified: 400)
+        try fm.createSymbolicLink(at: dir.appendingPathComponent("atalho"),
+                                  withDestinationURL: dir.appendingPathComponent("visivel"))
+        try fm.linkItem(at: dir.appendingPathComponent("visivel"), to: dir.appendingPathComponent("visivel-2"))
+        let report = find(excluding: Exclusions.parse("\(dir.path)/fora", home: dir))
+        XCTAssertEqual(report.files.count, 1)
+        XCTAssertEqual(report.excluded, 1)
+    }
+
+    func testUnreadableFolderIsCounted() throws {
+        try write("trancada/a", modified: 400)
+        let locked = dir.appendingPathComponent("trancada").path
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked) }
+        XCTAssertEqual(find().unreadable, 1)
+    }
+
+    func testCancelledSearchStops() throws {
+        try write("a", modified: 400)
+        let progress = ScanProgress()
+        progress.cancel()
+        XCTAssertEqual(find(progress: progress).files, [])
+    }
+
+    func testParseSize() {
+        XCTAssertEqual(Cold.parseSize("500MB"), 500_000_000)
+        XCTAssertEqual(Cold.parseSize("1.5 gb"), 1_500_000_000)
+        XCTAssertEqual(Cold.parseSize("1,5GB"), 1_500_000_000)
+        XCTAssertEqual(Cold.parseSize("20KB"), 20_000)
+        XCTAssertEqual(Cold.parseSize("123"), 123)
+        for bad in ["", "MB", "-5MB", "10XB", "nan", "infGB", "99999999999999GB"] {
+            XCTAssertNil(Cold.parseSize(bad), bad)
+        }
+    }
+}

@@ -59,7 +59,8 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 ## M4 — Arquivar no NAS
 
-- [ ] `macdoctor cold <caminho> --days N --min-size X`: arquivos grandes e frios (último uso do Spotlight, com mtime como alternativa)
+- [x] `macdoctor cold <caminho> --days N --min-size X`: arquivos grandes e frios (a data mais recente entre o último uso do Spotlight e o mtime)
+- [ ] Ao mover, avisar sobre arquivos que só funcionam juntos (shapefile, biblioteca do EndNote) e mover pacotes inteiros
 - [ ] Verificar que o share SMB está montado e que há espaço livre no destino
 - [ ] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
 - [ ] Manifesto JSON de tudo que foi movido e comando `restore`

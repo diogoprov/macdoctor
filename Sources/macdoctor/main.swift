@@ -3,7 +3,7 @@ import MacDoctorActions
 import MacDoctorCore
 
 let usage = """
-macdoctor — diagnóstico de disco do Mac (somente leitura)
+macdoctor — diagnóstico de disco do Mac
 
 USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
@@ -13,12 +13,14 @@ USO:
   macdoctor rules validate [arquivo.json]          (regras do pacote por padrão)
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
+  macdoctor cold <caminho> [--days N] [--min-size X] [--json]
+                                                   (arquivos grandes sem uso; padrão: 180 dias, 500MB)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, cold, trash, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
@@ -33,6 +35,7 @@ func bytesString(_ n: Int64) -> String {
 func printJSON<T: Encodable>(_ value: T) {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    encoder.dateEncodingStrategy = .iso8601
     if let data = try? encoder.encode(value), let text = String(data: data, encoding: .utf8) {
         print(text)
     }
@@ -301,6 +304,60 @@ case "scan":
     } else {
         print("\(bytesString(result.bytes)) em \(result.fileCount) arquivos (\(result.unreadable) ilegíveis)")
         excludedNote(result.excluded).map { print($0) }
+    }
+    if interrupted { exit(130) }
+
+case "cold":
+    /// Tira `nome valor` de `args` e devolve o valor.
+    func takeOption(_ name: String) -> String? {
+        guard let i = args.firstIndex(of: name) else { return nil }
+        guard args.indices.contains(i + 1) else { fail("\(name) exige um valor") }
+        let value = args[i + 1]
+        args.removeSubrange(i...(i + 1))
+        return value
+    }
+    guard let days = Int(takeOption("--days") ?? "180"), (0...36_500).contains(days) else {
+        fail("--days exige um inteiro entre 0 e 36500")
+    }
+    guard let minBytes = Cold.parseSize(takeOption("--min-size") ?? "500MB") else {
+        fail("--min-size exige um tamanho, como 500MB ou 1.5GB")
+    }
+    guard args.count == 2, !args[1].hasPrefix("-") else { fail(usage) }
+    guard let real = realpath(args[1], nil) else { fail("Caminho não existe: \(args[1])") }
+    let url = URL(fileURLWithPath: String(cString: real))
+    free(real)
+    guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
+        fail("Não é uma pasta: \(url.path)")
+    }
+    warnIfNetwork(url)
+    let exclusions = loadExclusions()
+    let (report, interrupted) = measuring {
+        Cold.find(in: url, days: days, minBytes: minBytes, excluding: exclusions, progress: $0)
+    }
+    if wantsJSON {
+        printJSON(report)
+    } else {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM-dd"
+        for f in report.files {
+            let date = format.string(from: f.lastActivity)
+            let source = f.dateSource == .lastUsed ? "último uso" : "modificado"
+            print("\(bytesString(f.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(source) \(date)  \(f.path)\(f.isPackage ? "  [pacote]" : "")")
+        }
+        print("\nSem atividade há \(days) dias ou mais, com \(bytesString(minBytes)) ou mais: \(report.files.count) itens, \(bytesString(report.bytes))")
+        if !report.files.isEmpty {
+            print("""
+            "último uso" é a última abertura registrada pelo Spotlight; "modificado" só diz quando o
+            arquivo mudou. Leituras por scripts (R, Python) não aparecem em nenhuma das duas datas:
+            confira antes de arquivar dados usados por análises. Arquivos que só funcionam juntos (um
+            shapefile .shp/.dbf/.shx, uma biblioteca do EndNote .enl/.Data) devem ser movidos juntos.
+            """)
+        }
+        excludedNote(report.excluded).map { print($0) }
+        if report.unreadable > 0 {
+            print("Aviso: \(report.unreadable) itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
+        }
     }
     if interrupted { exit(130) }
 
