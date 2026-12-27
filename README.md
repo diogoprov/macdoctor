@@ -1,6 +1,6 @@
 # MacDoctor
 
-Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. Tudo é **somente leitura**, menos `macdoctor trash --apply`, que manda para a Lixeira o conteúdo da pasta de uma regra, depois de mostrar a lista e pedir confirmação.
+Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. Tudo é **somente leitura**, menos três comandos, que só agem com `--apply` e depois de confirmação: `trash` manda para a Lixeira o conteúdo da pasta de uma regra; `archive` copia itens para outro volume, confere o SHA-256 e só então manda os originais para a Lixeira; `restore` traz de volta o que foi arquivado.
 
 > Status: esqueleto inicial (CLI + motor). Veja `docs/ROADMAP.md` para o roadmap.
 
@@ -11,6 +11,8 @@ swift run macdoctor diagnose
 swift run macdoctor diagnose --json
 swift run macdoctor trash user-caches  # simula mandar para a Lixeira; --apply executa, com confirmação
 swift run macdoctor cold ~/Documents --days 365 --min-size 1GB   # arquivos grandes sem uso
+swift run macdoctor archive ~/Movies/aula.mov --to /Volumes/NAS/arquivo   # simula; --apply arquiva
+swift run macdoctor restore        # lista o que foi arquivado; com um item e --apply, traz de volta
 swift run macdoctor leftovers      # pastas de Application Support sem app instalado (só indício)
 swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches
@@ -23,7 +25,9 @@ swift run macdoctor system --json
 swift run macdoctor volumes        # discos internos, externos e de rede
 ```
 
-Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `cold`, `trash`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
+**Antes de arquivar num NAS:** use uma pasta só para isso. Um serviço do NAS com acesso a ela (um assistente de IA, por exemplo) pode ler, alterar ou apagar os arquivos; deixe-o sem acesso. O `restore` percebe alterações pelo SHA-256, mas não as desfaz. Arquivar não é backup: depois de esvaziar a Lixeira, a cópia no NAS é a única. O `archive` ainda não foi testado num NAS real por SMB. Se o processo for encerrado à força, pode sobrar no destino um arquivo `.macdoctor-parcial-…`, que pode ser apagado.
+
+Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `cold`, `trash`, `archive`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
 
 ```
 # ~/.config/macdoctor/exclusions.txt

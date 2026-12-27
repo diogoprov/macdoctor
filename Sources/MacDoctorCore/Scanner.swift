@@ -29,6 +29,14 @@ public final class ScanProgress: @unchecked Sendable {
 
     public func cancel() { lock.withLock { _cancelled = true } }
 
+    /// Para trabalhos que não são varreduras (ex.: copiar e conferir arquivos).
+    public func add(bytes: Int64, files: Int = 0) {
+        lock.withLock {
+            _bytes += bytes
+            _fileCount += files
+        }
+    }
+
     func add(_ result: ScanResult) {
         lock.withLock {
             _bytes += result.bytes

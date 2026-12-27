@@ -154,3 +154,14 @@
 - **Itens ocultos são pulados,** o que inclui `~/Library` e `.git`.
 - **Tamanho em disco, não o nominal:** arquivo só na nuvem ocupa pouco aqui e não aparece.
 - **Verificação:** comparado com uma referência em Python (`stat` + `mdls`) em quatro pastas, com limite de 20 MB: mesmos arquivos e tamanhos, exceto os que estão dentro de pacotes. A pasta pessoal inteira leva cerca de 17 s.
+
+## 2026-12-27 14:23 America/Campo_Grande — M4: `macdoctor archive` e `restore`
+- **Validação própria para itens escolhidos (`Safety.validateChosen`):** `Safety.validate` recusa Documents, Movies e Pictures, onde está o que se quer arquivar. A nova validação aceita o conteúdo delas e recusa `~/Library`, pastas ocultas de `$HOME` e as pastas padrão inteiras. Regras continuam só com `validate`.
+- **Ordem:** ler e calcular o SHA-256 do original → copiar para um nome temporário → gravar no disco (`sync_volume_np`) → reler e conferir a cópia → conferir que o original não mudou → dar o nome definitivo → registrar no manifesto → mandar o original para a Lixeira. Qualquer falha antes da Lixeira mantém o original.
+- **Exceção ao "nunca `removeItem`":** a cópia temporária criada pela própria execução é removida quando algo falha. Nenhum arquivo do usuário é apagado.
+- **Nunca sobrescreve,** nem no destino nem ao restaurar.
+- **Manifesto em dois lugares:** neste Mac e no destino, para poder restaurar noutro Mac.
+- **Restore** confere a cópia arquivada com o manifesto antes de copiar (percebe alterações de outros serviços do NAS), valida o caminho original e mantém a cópia arquivada.
+- **Arquivos que só funcionam juntos** (shapefile, EndNote): aviso, não bloqueio. Item dentro de um pacote é recusado.
+- **Verificação:** testes com pastas simuladas (cópia interrompida, truncada, corrompida, original alterado, cancelamento). Entre duas imagens de disco (APFS → ExFAT): hash idêntico na ida e na volta, atributo estendido preservado; Ctrl-C, `kill -9` e disco cheio no meio da cópia mantiveram o original.
+- **Não verificado:** NAS real por SMB e conexão que cai no meio da cópia. A ejeção forçada do disco de teste não serviu, porque o macOS esperou a cópia terminar.
