@@ -278,10 +278,18 @@ case "archive":
         if !item.companions.isEmpty {
             print("           ATENÇÃO: só funciona junto com \(item.companions.joined(separator: ", ")), que não está na lista")
         }
+        if item.inICloud { print("           ATENÇÃO: sincroniza com o iCloud") }
     }
     for r in plan.refused { print("Recusado: \(r.path) (\(r.reason))") }
     print("\nTotal: \(plan.items.count) \(plan.items.count == 1 ? "item" : "itens"), \(bytesString(plan.bytes))")
     if plan.items.isEmpty { exit(1) }
+    let synced = plan.items.filter(\.inICloud).count
+    if synced > 0 {
+        print("""
+        ATENÇÃO: \(synced) \(synced == 1 ? "item sincroniza" : "itens sincronizam") com o iCloud. Quando o original vai para a Lixeira, sai
+        também do iCloud e dos seus outros aparelhos. Depois de esvaziar a Lixeira, conte só com a cópia no destino.
+        """)
+    }
     guard apply else {
         print("Simulação: nada foi copiado nem movido. Para arquivar, rode de novo com --apply.")
         break

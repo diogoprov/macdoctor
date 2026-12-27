@@ -21,6 +21,8 @@ public struct ArchiveItem: Codable, Sendable, Equatable {
     /// Tamanho lógico, que é o que a cópia ocupa no destino.
     public let bytes: Int64
     public let fileCount: Int
+    /// Sincroniza com o iCloud: mandar o original para a Lixeira o tira também dos outros aparelhos.
+    public let inICloud: Bool
     /// Arquivos que só funcionam junto com este e não estão na seleção.
     public var companions: [String]
 }
@@ -107,7 +109,8 @@ public enum Archive {
         destination: URL,
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         excluding: Exclusions = .none,
-        requireOtherVolume: Bool = true
+        requireOtherVolume: Bool = true,
+        isInICloud: (URL) -> Bool = { FileManager.default.isUbiquitousItem(at: $0) }
     ) throws -> ArchivePlan {
         let target = destination.standardizedFileURL.resolvingSymlinksInPath()
         guard isFolder(target), let volume = Volumes.info(for: target) else { throw ArchiveError.destinationMissing }
@@ -141,7 +144,8 @@ public enum Archive {
                 let entries = try list(url)
                 items.append(ArchiveItem(
                     path: url.path, destination: final.path, bytes: entries.reduce(0) { $0 + $1.size },
-                    fileCount: entries.filter { $0.kind == .file }.count, companions: []))
+                    fileCount: entries.filter { $0.kind == .file }.count,
+                    inICloud: isInICloud(url), companions: []))
             } catch {
                 refused.append(SkippedItem(path: url.path, reason: describe(error)))
             }

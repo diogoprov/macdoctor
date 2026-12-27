@@ -65,6 +65,18 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(files(home), ["Movies/aula.mov"])
     }
 
+    /// Mandar para a Lixeira algo que sincroniza com o iCloud o tira dos outros aparelhos.
+    func testPlanMarksItemsInICloud() throws {
+        try write("Documents/a")
+        try write("Movies/b")
+        let p = try Archive.plan(
+            paths: ["Documents/a", "Movies/b"].map { home.appendingPathComponent($0).path },
+            destination: nas, home: home, requireOtherVolume: false,
+            isInICloud: { $0.path.contains("/Documents/") })
+        XCTAssertEqual(p.items.map(\.inICloud), [true, false])
+        XCTAssertEqual(try plan(["Movies/b"]).items.map(\.inICloud), [false])
+    }
+
     func testRefusedSources() throws {
         for path in ["Library/Mail/m", ".ssh/id", "Documents/ok/a", "Documents/excl/b"] { try write(path) }
         try fm.createSymbolicLink(at: home.appendingPathComponent("Documents/atalho"),
