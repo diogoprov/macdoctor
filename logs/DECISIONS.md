@@ -176,3 +176,10 @@
 - **Padrão de 1 MB:** abaixo disso há muitos arquivos repetidos de propósito (fontes, ícones), com pouco ganho.
 - **Só detecta.** A saída não sugere qual cópia apagar.
 - **Verificação:** grupos idênticos aos de uma referência independente em Python em três pastas reais, com a mesma lista de pacotes numa delas.
+
+## 2026-12-27 15:36 America/Campo_Grande — M4: aviso do iCloud no `archive`
+- **Problema:** com Documents e Desktop no iCloud, mandar o original para a Lixeira o tira também do iCloud e dos outros aparelhos, e o `archive` não dizia isso.
+- **Avisa, não bloqueia:** tirar do iCloud pode ser o objetivo. O aviso aparece por item e em resumo, na simulação e antes da confirmação; no JSON, `inICloud`.
+- **Detecção:** `FileManager.isUbiquitousItem(at:)`. Conferido num Mac com Documents no iCloud: verdadeiro também em subpastas, falso fora delas.
+- **Outros serviços** (Dropbox, OneDrive, Google Drive, Box) em `~/Library/CloudStorage` já são recusados, por ficarem em `~/Library`. Uma pasta sincronizada por outro meio fora dali não é detectada.
+- **Serviços no NAS:** o cuidado de deixar o OpenClaw sem acesso à pasta de arquivo já está no README; item do roadmap concluído.
