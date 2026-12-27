@@ -13,8 +13,7 @@ public enum Safety {
     }
 
     /// Subcaminhos de `$HOME` que nenhuma regra de limpeza pode apontar.
-    /// (Uma futura função de "arquivar arquivos frios" poderá varrer Movies/Music/Pictures
-    /// por escolha explícita do usuário, mas isso não passa por regras.)
+    /// (Itens que o usuário escolhe um a um para arquivar usam `validateChosen`.)
     public static let protectedHomeSubpaths: [String] = [
         "Documents",
         "Desktop",
@@ -48,6 +47,28 @@ public enum Safety {
         for sub in protectedHomeSubpaths.map({ $0.lowercased() }) {
             if relative == sub || relative.hasPrefix(sub + "/") { throw Violation.protectedPath }
         }
+        return url
+    }
+
+    /// Pastas padrão que não podem ser movidas inteiras (o conteúdo delas pode).
+    static let standardFolders: Set<String> = [
+        "applications", "desktop", "documents", "downloads", "movies", "music", "pictures", "public",
+    ]
+
+    /// Validação para um item que o usuário escolheu explicitamente (`macdoctor archive`).
+    /// Ao contrário de `validate`, aceita o que está dentro de Documents, Movies etc.
+    /// Recusa a pasta pessoal, as pastas padrão inteiras, `~/Library` e as pastas ocultas de
+    /// `$HOME` (configurações e credenciais, como `~/.ssh`). Regras nunca passam por aqui.
+    public static func validateChosen(path: String, home: URL) throws -> URL {
+        let url = URL(fileURLWithPath: expand(path, home: home))
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+        let homePath = home.standardizedFileURL.resolvingSymlinksInPath().path
+        guard url.path.hasPrefix(homePath + "/") else { throw Violation.outsideHome }
+        let parts = url.path.dropFirst(homePath.count + 1).lowercased().split(separator: "/")
+        guard let first = parts.first else { throw Violation.outsideHome }
+        if first == "library" || first.hasPrefix(".") { throw Violation.protectedPath }
+        if parts.count == 1, standardFolders.contains(String(first)) { throw Violation.protectedPath }
         return url
     }
 }

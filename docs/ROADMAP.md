@@ -60,11 +60,12 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 ## M4 — Arquivar no NAS
 
 - [x] `macdoctor cold <caminho> --days N --min-size X`: arquivos grandes e frios (a data mais recente entre o último uso do Spotlight e o mtime)
-- [ ] Ao mover, avisar sobre arquivos que só funcionam juntos (shapefile, biblioteca do EndNote) e mover pacotes inteiros
-- [ ] Verificar que o share SMB está montado e que há espaço livre no destino
-- [ ] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
-- [ ] Manifesto JSON de tudo que foi movido e comando `restore`
-- [ ] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
+- [x] Ao mover, avisar sobre arquivos que só funcionam juntos (shapefile, biblioteca do EndNote) e mover pacotes inteiros
+- [x] Verificar que o share SMB está montado e que há espaço livre no destino
+- [x] Mover = copiar → conferir SHA-256 → só então mandar o original para a Lixeira
+- [x] Manifesto JSON de tudo que foi movido e comando `restore`
+- [x] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
+- [ ] Testar `archive` e `restore` no NAS real, por SMB: atributos do Mac, nomes com acento, conexão que cai no meio da cópia e aviso de volume de rede
 - [ ] NAS que também roda serviços: o NAS de uso previsto tem o OpenClaw (assistente de IA) instalado. Gravar só numa pasta de arquivo escolhida pelo usuário, nunca nas pastas do serviço; documentar que um serviço com acesso a essa pasta pode ler, alterar ou apagar os arquivos, e recomendar que ele fique sem acesso a ela
 - [ ] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também liberam pouco, e como identificá-los fica a verificar antes da implementação
 - [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`

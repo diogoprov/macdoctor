@@ -15,17 +15,22 @@ USO:
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor cold <caminho> [--days N] [--min-size X] [--json]
                                                    (arquivos grandes sem uso; padrão: 180 dias, 500MB)
+  macdoctor archive <item>... --to <pasta> [--apply] [--json]
+                                                   (simula; --apply copia, confere e manda
+                                                    o original para a Lixeira)
+  macdoctor restore [<caminho original ou id>] [--apply] [--manifest arquivo] [--json]
+                                                   (sem item: lista o que foi arquivado)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree, cold, trash, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, cold, trash, archive, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
-Só o trash com --apply move arquivos, sempre para a Lixeira e com confirmação. Sem --apply,
-ele só mostra o que faria. Os outros comandos não apagam nem movem nada.
+Só trash, archive e restore, com --apply, mudam arquivos, e sempre com confirmação. Sem --apply,
+eles só mostram o que fariam. Nada é apagado: o que sai do lugar vai para a Lixeira.
 """
 
 func bytesString(_ n: Int64) -> String {
@@ -121,17 +126,27 @@ func excludedNote(_ count: Int) -> String? {
     return "\(what) pela lista de exclusões (\(Exclusions.defaultFile().path)); o total não as inclui."
 }
 
+/// Pede para digitar "sim" num terminal. Sem terminal, não há como confirmar, e o comando falha.
+func confirm(_ question: String) -> Bool {
+    guard isatty(STDIN_FILENO) == 1 else { fail("--apply precisa de confirmação num terminal; nada foi movido.") }
+    print("\(question) Digite sim para confirmar: ", terminator: "")
+    fflush(stdout)
+    if readLine()?.trimmingCharacters(in: .whitespaces).lowercased() == "sim" { return true }
+    print("Cancelado; nada foi movido.")
+    return false
+}
+
 var args = Array(CommandLine.arguments.dropFirst())
 let wantsJSON = args.contains("--json")
 args.removeAll { $0 == "--json" }
 
-/// Tira `--rules arquivo` de `args` e devolve o arquivo.
-func takeRulesOption() -> String? {
-    guard let i = args.firstIndex(of: "--rules") else { return nil }
-    guard args.indices.contains(i + 1) else { fail("--rules exige um caminho") }
-    let file = args[i + 1]
+/// Tira `nome valor` de `args` e devolve o valor.
+func takeOption(_ name: String) -> String? {
+    guard let i = args.firstIndex(of: name) else { return nil }
+    guard args.indices.contains(i + 1) else { fail("\(name) exige um valor") }
+    let value = args[i + 1]
     args.removeSubrange(i...(i + 1))
-    return file
+    return value
 }
 
 /// Regras do arquivo, ou as do pacote.
@@ -145,7 +160,7 @@ func loadRules(_ file: String?) -> RuleSet {
 
 switch args.first {
 case "diagnose":
-    let ruleSet = loadRules(takeRulesOption())
+    let ruleSet = loadRules(takeOption("--rules"))
     let exclusions = loadExclusions()
     let findings = Diagnose.run(rules: ruleSet, excluding: exclusions)
     if wantsJSON {
@@ -169,7 +184,7 @@ case "diagnose":
     }
 
 case "trash":
-    let ruleSet = loadRules(takeRulesOption())
+    let ruleSet = loadRules(takeOption("--rules"))
     args.removeFirst()
     let apply = args.contains("--apply")
     guard !(apply && args.contains("--dry-run")) else { fail("Use --apply ou --dry-run, não os dois.") }
@@ -217,17 +232,11 @@ case "trash":
         print("Simulação: nada foi movido. Para mandar estes itens à Lixeira, rode de novo com --apply.")
         break
     }
-    guard isatty(STDIN_FILENO) == 1 else { fail("--apply precisa de confirmação num terminal; nada foi movido.") }
     if plan.rule.risk == .review {
         print("Atenção: estes arquivos podem não ser recriados pelo sistema. Revise a lista.")
     }
     print("Feche os apps que usam esta pasta antes de continuar.")
-    print("Mandar para a Lixeira? Digite sim para confirmar: ", terminator: "")
-    fflush(stdout)
-    guard readLine()?.trimmingCharacters(in: .whitespaces).lowercased() == "sim" else {
-        print("Cancelado; nada foi movido.")
-        break
-    }
+    guard confirm("Mandar para a Lixeira?") else { break }
     do {
         let log = Trash.defaultLog()
         let result = try Trash.apply(plan, excluding: exclusions, log: log)
@@ -240,6 +249,110 @@ case "trash":
     } catch {
         fail("Interrompido por erro no registro: \(error.localizedDescription)")
     }
+
+case "archive":
+    args.removeFirst()
+    let apply = args.contains("--apply")
+    guard !(apply && args.contains("--dry-run")) else { fail("Use --apply ou --dry-run, não os dois.") }
+    args.removeAll { $0 == "--apply" || $0 == "--dry-run" }
+    guard let to = takeOption("--to"), !to.isEmpty, !args.isEmpty, !args.contains(where: { $0.hasPrefix("-") })
+    else { fail(usage) }
+    guard !(apply && wantsJSON) else { fail("--json só vale na simulação; o que foi feito fica em \(Archive.defaultManifest().path).") }
+
+    let exclusions = loadExclusions()
+    let plan: ArchivePlan
+    do {
+        plan = try Archive.plan(paths: args, destination: URL(fileURLWithPath: to), excluding: exclusions)
+    } catch {
+        fail((error as? ArchiveError)?.message ?? error.localizedDescription)
+    }
+    if wantsJSON {
+        printJSON(plan)
+        break
+    }
+    for item in plan.items {
+        print("\(bytesString(item.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(item.path)")
+        print("           → \(item.destination)")
+        if !item.companions.isEmpty {
+            print("           ATENÇÃO: só funciona junto com \(item.companions.joined(separator: ", ")), que não está na lista")
+        }
+    }
+    for r in plan.refused { print("Recusado: \(r.path) (\(r.reason))") }
+    print("\nTotal: \(plan.items.count) \(plan.items.count == 1 ? "item" : "itens"), \(bytesString(plan.bytes))")
+    if plan.items.isEmpty { exit(1) }
+    guard apply else {
+        print("Simulação: nada foi copiado nem movido. Para arquivar, rode de novo com --apply.")
+        break
+    }
+    print("Cada item é copiado e conferido (SHA-256); só depois o original vai para a Lixeira.")
+    print("Feche os apps que usam estes arquivos antes de continuar.")
+    guard confirm("Arquivar?") else { break }
+    print("O contador soma leitura, cópia e conferência: chega a cerca de 3 vezes o tamanho.")
+    let manifest = Archive.defaultManifest()
+    let (outcome, interrupted) = measuring { progress in
+        Result { try Archive.apply(plan, excluding: exclusions, manifest: manifest, progress: progress) }
+    }
+    do {
+        let result = try outcome.get()
+        for r in result.archived { print("Arquivado [\(r.id)]: \(r.originalPath)") }
+        for f in result.failures { writeErr("Não arquivado: \(f.path) (\(f.reason))\n") }
+        print("\nArquivados: \(result.archived.count) de \(plan.items.count), \(bytesString(result.archived.reduce(0) { $0 + $1.bytes })). O espaço só é liberado quando você esvaziar a Lixeira.")
+        print("Manifesto: \(manifest.path)")
+        if interrupted { exit(130) }
+        if result.archived.count < plan.items.count { exit(1) }
+    } catch {
+        fail("Interrompido: \((error as? ArchiveError)?.message ?? error.localizedDescription)")
+    }
+
+case "restore":
+    args.removeFirst()
+    let apply = args.contains("--apply")
+    guard !(apply && args.contains("--dry-run")) else { fail("Use --apply ou --dry-run, não os dois.") }
+    args.removeAll { $0 == "--apply" || $0 == "--dry-run" }
+    let manifest = takeOption("--manifest").map { URL(fileURLWithPath: $0) } ?? Archive.defaultManifest()
+    guard args.count <= 1, args.first?.hasPrefix("-") != true, !(apply && wantsJSON) else { fail(usage) }
+    let records: [ArchiveRecord]
+    do {
+        records = try Archive.records(manifest)
+    } catch {
+        fail("Não foi possível ler \(manifest.path): \(error.localizedDescription)")
+    }
+    guard let key = args.first else {
+        guard !apply else { fail("Diga qual item restaurar (caminho original ou id).") }
+        if wantsJSON {
+            printJSON(records)
+        } else if records.isEmpty {
+            print("Nada arquivado em \(manifest.path).")
+        } else {
+            for r in records { print("[\(r.id)] \(bytesString(r.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \(r.originalPath)\n           → \(r.archivedPath)") }
+        }
+        break
+    }
+    guard let record = Archive.lookup(key, in: records)
+        ?? Archive.lookup(URL(fileURLWithPath: key).standardizedFileURL.path, in: records)
+    else { fail("Não há registro de \"\(key)\" em \(manifest.path).") }
+    if wantsJSON {
+        printJSON(record)
+        break
+    }
+    print("\(bytesString(record.bytes)), \(record.archivedPath)\n→ \(record.originalPath)")
+    guard apply else {
+        print("Simulação: nada foi copiado. Para restaurar, rode de novo com --apply.")
+        break
+    }
+    guard confirm("Restaurar?") else { break }
+    let (outcome, interrupted) = measuring { progress in
+        Result { try Archive.restore(record, progress: progress) }
+    }
+    do {
+        try outcome.get()
+        print("Restaurado e conferido: \(record.originalPath)\nA cópia arquivada continua em \(record.archivedPath).")
+    } catch ArchiveError.cancelled {
+        print("Interrompido; nada foi restaurado.")
+    } catch {
+        fail((error as? ArchiveError)?.message ?? error.localizedDescription)
+    }
+    if interrupted { exit(130) }
 
 case "leftovers":
     let exclusions = loadExclusions()
@@ -308,14 +421,6 @@ case "scan":
     if interrupted { exit(130) }
 
 case "cold":
-    /// Tira `nome valor` de `args` e devolve o valor.
-    func takeOption(_ name: String) -> String? {
-        guard let i = args.firstIndex(of: name) else { return nil }
-        guard args.indices.contains(i + 1) else { fail("\(name) exige um valor") }
-        let value = args[i + 1]
-        args.removeSubrange(i...(i + 1))
-        return value
-    }
     guard let days = Int(takeOption("--days") ?? "180"), (0...36_500).contains(days) else {
         fail("--days exige um inteiro entre 0 e 36500")
     }

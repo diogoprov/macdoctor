@@ -134,15 +134,7 @@ public enum Trash {
         moveToTrash: (URL) throws -> URL = systemTrash
     ) throws -> TrashOutcome {
         // O registro é aberto antes de mover: sem ele, nada acontece.
-        try FileManager.default.createDirectory(
-            at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: log.path) { try Data().write(to: log) }
-        let handle = try FileHandle(forWritingTo: log)
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let records = try JSONLines(log)
 
         var moved: [TrashRecord] = []
         var failures: [SkippedItem] = []
@@ -163,7 +155,7 @@ public enum Trash {
                 date: Date(), ruleID: plan.rule.id, originalPath: item.path,
                 trashedPath: destination.path, bytes: item.bytes)
             moved.append(record)
-            try handle.write(contentsOf: try encoder.encode(record) + Data("\n".utf8))
+            try records.append(record)
         }
         return TrashOutcome(moved: moved, failures: failures)
     }
@@ -191,6 +183,11 @@ public enum Trash {
         // Se resolver os links muda o caminho, alguma pasta acima do item foi trocada por um atalho.
         guard let safe = try? Safety.validate(path: url.path, home: home), safe.path == url.path
         else { return "pasta protegida ou fora da pasta pessoal" }
+        return exclusionReason(url, excluding: excluding)
+    }
+
+    /// A lista de exclusões do usuário também vale para ações.
+    static func exclusionReason(_ url: URL, excluding: Exclusions) -> String? {
         if excluding.covers(url.path) { return "na lista de exclusões" }
         let real = url.resolvingSymlinksInPath().path
         if excluding.paths.contains(where: { isSameOrInside(URL(fileURLWithPath: $0).resolvingSymlinksInPath().path, real) }) {

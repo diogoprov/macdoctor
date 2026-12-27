@@ -18,3 +18,6 @@
 
 ## 2026-12-27 13:42 America/Campo_Grande — módulo de ações
 - Novo módulo `Sources/MacDoctorActions/` (`Trash.swift`) e testes em `Tests/MacDoctorActionsTests/`; comando `macdoctor trash` em `Sources/macdoctor/main.swift`.
+
+## 2026-12-27 14:23 America/Campo_Grande — arquivar e restaurar
+- Novos `Sources/MacDoctorActions/Archive.swift` e `JSONLines.swift` (registro compartilhado com `Trash.swift`); testes em `Tests/MacDoctorActionsTests/ArchiveTests.swift`; comandos `archive` e `restore`.
