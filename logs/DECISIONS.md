@@ -125,3 +125,12 @@
 - **Motor sem rede:** o envio fica num script de exemplo, para manter o M7 ("tudo local, sem telemetria") e o motor somente leitura.
 - **Privacidade:** o conteúdo enviado pode chegar ao provedor do modelo configurado no OpenClaw; por isso o resumo vai sem caminhos.
 - **Não verificado:** versão, instalação e configuração do OpenClaw neste NAS; páginas de MCP e de payloads de tarefas agendadas não foram lidas.
+
+## 2026-12-27 13:21 America/Campo_Grande — M2: detector de sobras conferido num Mac real
+- **Primeira execução no Mac do autor:** 124 pastas, 25,21 GB. Havia pastas do macOS, ferramentas de linha de comando e pastas ilegíveis mostradas como "Zero KB".
+- **Pastas do macOS:** ignorada a pasta com o nome exato de um programa do `launchd` em `/System/Library`, lido na hora, em vez de uma lista fixa de serviços que muda a cada versão. Mais 11 nomes entraram em `ignoredNames`, com fonte. As que só parecem ser do macOS ficaram de fora e estão citadas em `docs/SOURCES.md`.
+- **Ferramentas de linha de comando:** pasta com o nome de um comando em `/opt/homebrew/bin`, `/usr/local/bin` ou `~/.local/bin` fica "em dúvida" (aqui, `Hugo` e `quarto`).
+- **Tamanho desconhecido:** `sizeUnknown` separa a pasta que não pôde ser lida da pasta vazia.
+- **Documentos:** `documentCount` conta PDF, Office e afins, e a saída avisa. Motivo: a pasta de um app removido pode guardar documentos do usuário (caso real: um gerenciador de referências com PDFs). É só um aviso; outras extensões podem ser dados do usuário também.
+- **Pastas com menos de 1 MB** aparecem só pelo nome, numa linha, a não ser que tenham documentos; o JSON traz todas.
+- **Verificação:** 94 pastas, 25,18 GB; as 91 legíveis dão o mesmo valor que `du -sk`; a contagem de documentos bate com `find`.

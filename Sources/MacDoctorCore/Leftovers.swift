@@ -17,14 +17,20 @@ public struct Leftover: Codable, Sendable, Equatable {
     public let bytes: Int64
     public let fileCount: Int
     public let unreadable: Int
+    /// Nada pôde ser lido: `bytes` é 0 por falta de acesso, não porque a pasta está vazia.
+    public let sizeUnknown: Bool
+    /// Arquivos com extensão de documento (PDF, Office...): sinal de que a pasta tem dados do usuário.
+    public let documentCount: Int
 
-    init(url: URL, scan: ScanResult) {
+    init(url: URL, scan: ScanResult, documentCount: Int) {
         name = url.lastPathComponent
         path = url.path
         risk = .review
         bytes = scan.bytes
         fileCount = scan.fileCount
         unreadable = scan.unreadable
+        sizeUnknown = scan.fileCount == 0 && scan.unreadable > 0
+        self.documentCount = documentCount
     }
 }
 
@@ -35,7 +41,8 @@ public struct LeftoverReport: Codable, Sendable, Equatable {
     public let unreadableAppFolders: [String]
     /// Possíveis sobras, da maior para a menor.
     public let leftovers: [Leftover]
-    /// Pastas que só lembram um app instalado. Na dúvida, não são chamadas de sobra.
+    /// Pastas que só lembram um app instalado, ou com o nome de um comando instalado.
+    /// Na dúvida, não são chamadas de sobra.
     public let doubtful: [String]
 }
 
@@ -50,7 +57,19 @@ public enum Leftovers {
     static let applePrefix = "com.apple."
     /// Pastas do macOS que não têm nome de bundle ID. Cada uma precisa de uma linha em
     /// `docs/SOURCES.md` (seção "Pastas ignoradas pelo detector de sobras").
-    static let ignoredNames: Set<String> = ["MobileSync"]
+    static let ignoredNames: Set<String> = [
+        "Animoji", "CallHistoryDB", "CloudDocs", "CrashReporter", "DifferentialPrivacy",
+        "DiskImages", "FileProvider", "Knowledge", "MobileSync", "SyncServices", "iCloud",
+        "iLifeMediaBrowser",
+    ]
+    static let documentExtensions: Set<String> = [
+        "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf",
+    ]
+    /// Serviços do próprio macOS; o volume do sistema é só de leitura, então apps não gravam aqui.
+    static let systemServiceFolders = [
+        URL(fileURLWithPath: "/System/Library/LaunchAgents"),
+        URL(fileURLWithPath: "/System/Library/LaunchDaemons"),
+    ]
 
     public static func defaultAppFolders(
         home: URL = FileManager.default.homeDirectoryForCurrentUser
@@ -60,30 +79,47 @@ public enum Leftovers {
          home.appendingPathComponent("Applications")]
     }
 
+    /// Onde ficam as ferramentas de linha de comando instaladas pelo usuário (Homebrew e afins).
+    public static func defaultCommandFolders(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> [URL] {
+        [URL(fileURLWithPath: "/opt/homebrew/bin"),
+         URL(fileURLWithPath: "/usr/local/bin"),
+         home.appendingPathComponent(".local/bin")]
+    }
+
     /// Compara as pastas de primeiro nível de `~/Library/Application Support` com os apps
     /// instalados. Pastas ocultas, symlinks, arquivos soltos e pastas excluídas são pulados.
     public static func run(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         appFolders: [URL]? = nil,
+        commandFolders: [URL]? = nil,
+        serviceFolders: [URL]? = nil,
         excluding: Exclusions = .none,
         progress: ScanProgress? = nil
     ) throws -> LeftoverReport {
         let (apps, unreadable) = installedApps(in: appFolders ?? defaultAppFolders(home: home))
         guard !apps.isEmpty else { throw LeftoverError.noAppsFound }
 
+        let commands = commandNames(in: commandFolders ?? defaultCommandFolders(home: home))
+        let services = serviceNames(in: serviceFolders ?? systemServiceFolders)
+
         let support = try Safety.validate(path: "~/Library/Application Support", home: home)
         var leftovers: [Leftover] = []
         var doubtful: [String] = []
         for folder in try subfolders(of: support) {
             let name = folder.lastPathComponent
-            if isIgnored(name) || excluding.covers(folder.path) { continue }
+            if isIgnored(name) || services.contains(name.lowercased()) || excluding.covers(folder.path) { continue }
             switch match(name, apps: apps) {
             case .installed: continue
             case .doubtful: doubtful.append(name)
+            case .none where commands.contains(name.lowercased()): doubtful.append(name)
             case .none:
                 guard let url = try? Safety.validate(path: folder.path, home: home) else { continue }
                 leftovers.append(Leftover(
-                    url: url, scan: Scanner.size(of: url, progress: progress, excluding: excluding)))
+                    url: url,
+                    scan: Scanner.size(of: url, progress: progress, excluding: excluding),
+                    documentCount: documentCount(in: url, progress: progress, excluding: excluding)))
             }
         }
         return LeftoverReport(
@@ -185,6 +221,47 @@ public enum Leftovers {
         return InstalledApp(
             bundleID: (plist?["CFBundleIdentifier"] as? String).flatMap { $0.isEmpty ? nil : $0 },
             names: [url.deletingPathExtension().lastPathComponent] + declared)
+    }
+
+    /// Nomes dos comandos, em minúsculas. Pasta que não existe é ignorada.
+    private static func commandNames(in folders: [URL]) -> Set<String> {
+        Set(folders.flatMap { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? [] }
+            .map { $0.lowercased() })
+    }
+
+    /// Nomes dos programas que o `launchd` inicia (`Program` ou o primeiro de
+    /// `ProgramArguments`), em minúsculas. Muitos serviços do macOS usam o próprio nome na pasta.
+    private static func serviceNames(in folders: [URL]) -> Set<String> {
+        var names: Set<String> = []
+        for folder in folders {
+            let files = (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.pathExtension == "plist" {
+                guard let data = try? Data(contentsOf: file),
+                      let job = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                      let program = job["Program"] as? String ?? (job["ProgramArguments"] as? [String])?.first
+                else { continue }
+                names.insert((program as NSString).lastPathComponent.lowercased())
+            }
+        }
+        return names
+    }
+
+    private static func documentCount(
+        in folder: URL, progress: ScanProgress?, excluding: Exclusions
+    ) -> Int {
+        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)
+        else { return 0 }
+        var count = 0
+        for case let file as URL in files {
+            if progress?.isCancelled == true { break }
+            if excluding.covers(file.path) {
+                files.skipDescendants()
+            } else if documentExtensions.contains(file.pathExtension.lowercased()) {
+                count += 1
+            }
+        }
+        return count
     }
 
     private static func subfolders(of url: URL) throws -> [URL] {

@@ -170,15 +170,28 @@ case "leftovers":
     if wantsJSON {
         printJSON(report)
     } else {
-        for l in report.leftovers {
+        // Pastas pequenas só em nomes; sem acesso não é "pequena", o tamanho é desconhecido.
+        let small = report.leftovers.filter { !$0.sizeUnknown && $0.bytes < 1_000_000 && $0.documentCount == 0 }
+        let unknown = report.leftovers.filter(\.sizeUnknown)
+        for l in report.leftovers where !small.contains(l) && !l.sizeUnknown {
             let mark = l.unreadable > 0 ? "  [\(l.unreadable) ilegíveis]" : ""
             print("\(bytesString(l.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) [\(l.risk.rawValue)] \(l.name)\(mark)")
             print("           \(l.path)")
+            if l.documentCount > 0 {
+                print("           ATENÇÃO: tem \(l.documentCount) documento\(l.documentCount == 1 ? "" : "s") (PDF, Office...); podem ser seus")
+            }
+        }
+        if !small.isEmpty {
+            print("\nMenos de 1 MB cada (\(small.count) pastas, \(bytesString(small.reduce(0) { $0 + $1.bytes }))): \(small.map(\.name).joined(separator: ", "))")
+        }
+        if !unknown.isEmpty {
+            print("\nTamanho desconhecido, sem permissão de leitura: \(unknown.map(\.name).joined(separator: ", "))")
+            print("Para medir, conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }
         let total = report.leftovers.reduce(0) { $0 + $1.bytes }
         print("\nPossíveis sobras: \(report.leftovers.count) pastas, \(bytesString(total)) (comparadas com \(report.appCount) apps instalados)")
         if !report.doubtful.isEmpty {
-            print("Em dúvida, não listadas como sobra (lembram um app instalado): \(report.doubtful.joined(separator: ", "))")
+            print("Em dúvida, não listadas como sobra (lembram um app ou comando instalado): \(report.doubtful.joined(separator: ", "))")
         }
         for folder in report.unreadableAppFolders {
             print("Aviso: \(folder) não pôde ser lida; apps dentro dela podem aparecer como removidos.")

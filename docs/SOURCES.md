@@ -43,9 +43,24 @@ Só diagnóstico: nenhuma destas áreas vira regra ou ação, e `Safety.validate
 
 O critério do detector vem da Apple, *File System Programming Guide* (lido em 2026-12-23). "File System Basics", Tabela 1-3: o conteúdo de `Application Support` deve ficar numa subpasta com o nome do bundle ID do app ou da empresa. <https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html>. "macOS Library Directory Details", Tabela A-1: a pasta pode conter dados do usuário, o que sustenta o risco `review`. <https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/MacOSXDirectories/MacOSXDirectories.html>. É uma convenção, não uma garantia: há apps que usam outros nomes.
 
+Além da tabela, o detector ignora a pasta com o nome exato de um programa iniciado pelo `launchd` a partir de `/System/Library/LaunchAgents` ou `/System/Library/LaunchDaemons` (ex.: `identityservicesd`, `videosubscriptionsd`, `icdd`). A lista é lida do próprio Mac a cada execução. Conferido em 2026-12-27, em macOS 27.2.
+
+Sem evidência suficiente, continuam aparecendo como possível sobra: Quick Look, SESStorage, CallHistoryTransactions, CoreParsec, IntelligenceFlow, TrustedPeersHelper, AskPermission, ConfigurationProfiles, Librarian e CampoUIInternal. Parecem ser do macOS, mas isso não foi verificado.
+
 Esta tabela lista as pastas do macOS que o detector não avalia. Pasta nova só entra depois de conferida num Mac.
 
 | id | Como foi verificada | Status |
 |---|---|---|
 | com.apple.* | Inferência a partir da convenção acima (pasta com o nome do bundle ID) e do prefixo `com.apple.` dos apps da Apple. Falta conferir num Mac quais pastas existem com esse prefixo. | parcial |
+| Animoji | O caminho `Application Support/Animoji` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| CloudDocs | O caminho `Application Support/CloudDocs` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. `lsof` mostra a pasta aberta pelo processo `bird`. | verificada |
+| CrashReporter | O caminho `Application Support/CrashReporter` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. Os arquivos dentro dela levam o nome do programa que falhou, inclusive de terceiros. | verificada |
+| DifferentialPrivacy | O caminho `Application Support/DifferentialPrivacy` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| DiskImages | O caminho `Application Support/DiskImages` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| FileProvider | O caminho `Application Support/FileProvider` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| SyncServices | O caminho `Application Support/SyncServices` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| iCloud | O caminho `Application Support/iCloud` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| iLifeMediaBrowser | O caminho `Application Support/iLifeMediaBrowser` está escrito no cache de bibliotecas do macOS (dyld shared cache, `grep -a`), macOS 27.2, em 2026-12-27. | verificada |
+| CallHistoryDB | `lsof` (2026-12-27) mostra a pasta aberta por `CallHistorySyncHelper` e `callservicesd`, ambos em `/System/Library/PrivateFrameworks`. | verificada |
+| Knowledge | `lsof` (2026-12-27) mostra a pasta aberta por `/usr/libexec/knowledge-agent` e por `ContextStoreAgent`, em `/System/Library/PrivateFrameworks`. | verificada |
 | MobileSync | Backups de iPhone e iPad: mesma fonte da regra ios-backups (Apple Support 108809). <https://support.apple.com/en-us/108809> | verificada |
