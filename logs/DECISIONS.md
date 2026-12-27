@@ -134,3 +134,15 @@
 - **Documentos:** `documentCount` conta PDF, Office e afins, e a saída avisa. Motivo: a pasta de um app removido pode guardar documentos do usuário (caso real: um gerenciador de referências com PDFs). É só um aviso; outras extensões podem ser dados do usuário também.
 - **Pastas com menos de 1 MB** aparecem só pelo nome, numa linha, a não ser que tenham documentos; o JSON traz todas.
 - **Verificação:** 94 pastas, 25,18 GB; as 91 legíveis dão o mesmo valor que `du -sk`; a contagem de documentos bate com `find`.
+
+## 2026-12-27 13:42 America/Campo_Grande — M3: `macdoctor trash`
+- **Módulo separado (`MacDoctorActions`):** mantém a regra de que o `MacDoctorCore` nunca move nem apaga.
+- **Move o conteúdo, não a pasta da regra:** a pasta (ex.: `~/Library/Caches`) continua existindo, e a falha num item não impede os outros.
+- **Só regras com ação `trash`.** Subpastas de regras com outra ação são puladas. As regras do pacote valem mesmo com `--rules`: um arquivo externo não libera o que elas mandam tratar de outro jeito.
+- **Na dúvida, não move:** atalhos, pastas protegidas ou excluídas (ou que contêm uma excluída) e itens com partes ilegíveis ficam. Cada item é validado de novo na hora de mover.
+- **Confirmação:** digitar `sim` num terminal. Sem terminal, `--apply` é recusado. Rejeitado: opção para pular a confirmação.
+- **Registro:** `~/.config/macdoctor/actions.jsonl`, uma linha JSON por item. Rejeitado: `~/Library/Logs`, que é alvo da regra user-logs. Sem conseguir abrir o registro, nada é movido.
+- **Falha de segurança corrigida em `Safety.validate`:** a comparação diferenciava maiúsculas, e o APFS padrão não; `~/documents` passava pela proteção de `~/Documents`. Sem efeito antes, porque nada era movido.
+- **Regra nova `renv-cache` (`review`/`inspect`):** a simulação no Mac do autor mostrou o cache do renv entre os itens de user-caches. As bibliotecas dos projetos são links para ele; apagá-lo quebraria os projetos.
+- **Limite conhecido:** outros programas podem guardar em `~/Library/Caches` algo de que dependem. Por isso a lista aparece antes, e o destino é a Lixeira.
+- **Verificação:** testes com pasta pessoal e Lixeira simuladas; ponta a ponta com `trashItem` numa imagem de disco temporária (só o alvo foi movido; "não", Ctrl-C e falta de terminal não movem nada). No Mac do autor, só a simulação.

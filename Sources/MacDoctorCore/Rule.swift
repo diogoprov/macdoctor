@@ -8,7 +8,7 @@ public enum Risk: String, Codable, Sendable, CaseIterable {
     case review
 }
 
-/// O que o app *sugere* fazer. Nada é executado pelo motor.
+/// O que o app *sugere* fazer. Nada é executado pelo motor; `MacDoctorActions` só age em `trash`.
 public enum SuggestedAction: String, Codable, Sendable {
     /// Mandar para a Lixeira.
     case trash

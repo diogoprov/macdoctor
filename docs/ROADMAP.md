@@ -50,10 +50,10 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 ## M3 — Ações seguras (Lixeira)
 
-- [ ] `macdoctor trash <id-da-regra>`: `--dry-run` por padrão, `--apply` explícito, usando `FileManager.trashItem`
-- [ ] Registro das ações em JSON (o que foi para a Lixeira, quando, tamanho)
-- [ ] Confirmação interativa e resumo antes de aplicar
-- [ ] Recusar qualquer item que a validação de segurança rejeite, mesmo se vier de um arquivo de regras externo
+- [x] `macdoctor trash <id-da-regra>`: `--dry-run` por padrão, `--apply` explícito, usando `FileManager.trashItem`
+- [x] Registro das ações em JSON (o que foi para a Lixeira, quando, tamanho)
+- [x] Confirmação interativa e resumo antes de aplicar
+- [x] Recusar qualquer item que a validação de segurança rejeite, mesmo se vier de um arquivo de regras externo
 
 **Pronto quando:** testes com diretório simulando `$HOME` mostram que nada fora do alvo é tocado, e que sem `--apply` nenhum arquivo muda.
 

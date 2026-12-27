@@ -96,6 +96,14 @@
       "risk": "regenerable",
       "action": "inspect",
       "note": "Nunca apague a pasta: o uv diz que não é seguro. Use `uv cache prune` (só o que não é usado) ou `uv cache clean`. Arquivos compartilhados com ambientes (hardlinks e clones) fazem o espaço liberado ser menor que o medido."
+    },
+    {
+      "id": "renv-cache",
+      "title": "Cache do renv (R)",
+      "path": "~/Library/Caches/org.R-project.R/R/renv",
+      "risk": "review",
+      "action": "inspect",
+      "note": "Não apague a pasta: as bibliotecas dos projetos com renv são links para ela, e os pacotes sumiriam deles. Para tirar um pacote do cache, use `renv::purge()`; os projetos que o usam precisam reinstalá-lo."
     }
   ]
 }

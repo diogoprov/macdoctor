@@ -31,7 +31,7 @@ final class SafetyTests: XCTestCase {
     }
 
     func testRejectsProtectedFolders() {
-        for sub in ["~/Documents", "~/Documents/tese", "~/Desktop", "~/Library/Keychains"] {
+        for sub in ["~/Documents", "~/documents", "~/DOCUMENTS/tese", "~/Documents/tese", "~/Desktop", "~/Library/Keychains"] {
             XCTAssertThrowsError(try Safety.validate(path: sub, home: home), sub) {
                 XCTAssertEqual($0 as? Safety.Violation, .protectedPath)
             }
