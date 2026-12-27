@@ -165,3 +165,14 @@
 - **Arquivos que só funcionam juntos** (shapefile, EndNote): aviso, não bloqueio. Item dentro de um pacote é recusado.
 - **Verificação:** testes com pastas simuladas (cópia interrompida, truncada, corrompida, original alterado, cancelamento). Entre duas imagens de disco (APFS → ExFAT): hash idêntico na ida e na volta, atributo estendido preservado; Ctrl-C, `kill -9` e disco cheio no meio da cópia mantiveram o original.
 - **Não verificado:** NAS real por SMB e conexão que cai no meio da cópia. A ejeção forçada do disco de teste não serviu, porque o macOS esperou a cópia terminar.
+
+## 2026-12-27 15:19 America/Campo_Grande — M4: `macdoctor dupes`
+- **Confirmação:** só arquivos do mesmo tamanho são lidos, e só o SHA-256 igual os agrupa. Nome e data não contam. Compara o conteúdo principal; etiquetas e resource forks podem diferir.
+- **Clones APFS:** identificados por `ATTR_CMNEXT_CLONEID` (`man getattrlist`). Testado aqui: `cp -c` mantém o identificador; `cat` e um clone modificado têm outro. Clones do mesmo grupo contam o espaço uma vez só.
+- **Hardlinks:** um nome só por arquivo; arquivo com mais de um hardlink não entra no espaço a liberar.
+- **"Até X a liberar" é um teto:** clones fora da pasta examinada, blocos divididos só em parte e snapshots reduzem o ganho.
+- **Arquivos só na nuvem são pulados** (`SF_DATALESS`), porque lê-los forçaria o download. São contados na saída.
+- **Pacotes são pulados** e listados em `--json`: tirar um arquivo de dentro os quebraria. Uma pasta comum também pode estar marcada como pacote.
+- **Padrão de 1 MB:** abaixo disso há muitos arquivos repetidos de propósito (fontes, ícones), com pouco ganho.
+- **Só detecta.** A saída não sugere qual cópia apagar.
+- **Verificação:** grupos idênticos aos de uma referência independente em Python em três pastas reais, com a mesma lista de pacotes numa delas.

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import MacDoctorCore
 
@@ -356,23 +355,17 @@ public enum Archive {
     }
 
     private static func sha256(_ path: String, progress: ScanProgress?, flush: Bool) throws -> String {
-        let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
-        defer { try? handle.close() }
         // Reler do disco, e não do que acabou de ser gravado na memória.
-        if flush { fsync(handle.fileDescriptor) }
-        _ = fcntl(handle.fileDescriptor, F_NOCACHE, 1)
-        var hash = SHA256()
-        while true {
-            try checkCancelled(progress)
-            let count = try autoreleasepool { () -> Int in
-                let chunk = try handle.read(upToCount: 4 << 20) ?? Data()
-                hash.update(data: chunk)
-                return chunk.count
-            }
-            if count == 0 { break }
-            progress?.add(bytes: Int64(count))
+        if flush {
+            let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+            fsync(handle.fileDescriptor)
+            try handle.close()
         }
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        do {
+            return try FileHash.sha256(path, progress: progress)
+        } catch is CancellationError {
+            throw ArchiveError.cancelled
+        }
     }
 
     /// Caminhos que faltam, sobram ou diferem. Ignora na cópia os arquivos auxiliares que o macOS
