@@ -146,3 +146,11 @@
 - **Regra nova `renv-cache` (`review`/`inspect`):** a simulação no Mac do autor mostrou o cache do renv entre os itens de user-caches. As bibliotecas dos projetos são links para ele; apagá-lo quebraria os projetos.
 - **Limite conhecido:** outros programas podem guardar em `~/Library/Caches` algo de que dependem. Por isso a lista aparece antes, e o destino é a Lixeira.
 - **Verificação:** testes com pasta pessoal e Lixeira simuladas; ponta a ponta com `trashItem` numa imagem de disco temporária (só o alvo foi movido; "não", Ctrl-C e falta de terminal não movem nada). No Mac do autor, só a simulação.
+
+## 2026-12-27 13:49 America/Campo_Grande — M4: `macdoctor cold`
+- **Data usada:** a mais recente entre `kMDItemLastUsedDate` (Spotlight) e o mtime, e a saída diz qual foi. O roadmap previa o mtime só na falta da outra, mas neste Mac há arquivos modificados depois do último uso registrado. Rejeitado: data de adição à pasta, que uma cópia em bloco renova em todos os arquivos.
+- **Limite:** leituras por scripts não atualizam nenhuma das duas datas. A saída avisa.
+- **Pacotes (`isPackageKey`) são um item só,** com a data do arquivo mais recente de dentro: tirar um arquivo de uma biblioteca do Fotos ou do iMovie a estragaria. Pacote com partes ilegíveis ou excluídas não é sugerido.
+- **Itens ocultos são pulados,** o que inclui `~/Library` e `.git`.
+- **Tamanho em disco, não o nominal:** arquivo só na nuvem ocupa pouco aqui e não aparece.
+- **Verificação:** comparado com uma referência em Python (`stat` + `mdls`) em quatro pastas, com limite de 20 MB: mesmos arquivos e tamanhos, exceto os que estão dentro de pacotes. A pasta pessoal inteira leva cerca de 17 s.
