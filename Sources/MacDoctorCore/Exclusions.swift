@@ -66,7 +66,7 @@ public struct Exclusions: Sendable, Equatable {
 
     /// `true` se `path` é uma pasta da lista ou está dentro de uma. Resolve `path` com
     /// `realpath` antes, porque a lista guarda caminhos reais (ex.: /var → /private/var).
-    func covers(_ path: String) -> Bool {
+    public func covers(_ path: String) -> Bool {
         guard !paths.isEmpty else { return false }
         var real = path
         if let r = realpath(path, nil) {

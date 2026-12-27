@@ -1,6 +1,6 @@
 # MacDoctor
 
-Diagnóstico de disco para macOS, open source e **somente leitura**: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. O app não apaga nem move nada sozinho.
+Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. Tudo é **somente leitura**, menos `macdoctor trash --apply`, que manda para a Lixeira o conteúdo da pasta de uma regra, depois de mostrar a lista e pedir confirmação.
 
 > Status: esqueleto inicial (CLI + motor). Veja `docs/ROADMAP.md` para o roadmap.
 
@@ -9,6 +9,7 @@ Diagnóstico de disco para macOS, open source e **somente leitura**: mostra o qu
 ```
 swift run macdoctor diagnose
 swift run macdoctor diagnose --json
+swift run macdoctor trash user-caches  # simula mandar para a Lixeira; --apply executa, com confirmação
 swift run macdoctor leftovers      # pastas de Application Support sem app instalado (só indício)
 swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches

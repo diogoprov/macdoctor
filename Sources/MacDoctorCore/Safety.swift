@@ -43,9 +43,10 @@ public enum Safety {
         let p = url.path
 
         guard p.hasPrefix(homePath + "/") else { throw Violation.outsideHome }
-        for sub in protectedHomeSubpaths {
-            let root = homePath + "/" + sub
-            if p == root || p.hasPrefix(root + "/") { throw Violation.protectedPath }
+        // Sem diferenciar maiúsculas: no APFS padrão, `~/documents` e `~/Documents` são a mesma pasta.
+        let relative = p.dropFirst(homePath.count + 1).lowercased()
+        for sub in protectedHomeSubpaths.map({ $0.lowercased() }) {
+            if relative == sub || relative.hasPrefix(sub + "/") { throw Violation.protectedPath }
         }
         return url
     }

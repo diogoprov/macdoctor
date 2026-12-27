@@ -15,3 +15,6 @@
 
 ## 2026-12-23 14:48 America/Campo_Grande — detector de sobras
 - Novo `Sources/MacDoctorCore/Leftovers.swift` e comando `macdoctor leftovers` em `Sources/macdoctor/main.swift`; testes `LeftoverTests`; terceira tabela em `docs/SOURCES.md`.
+
+## 2026-12-27 13:42 America/Campo_Grande — módulo de ações
+- Novo módulo `Sources/MacDoctorActions/` (`Trash.swift`) e testes em `Tests/MacDoctorActionsTests/`; comando `macdoctor trash` em `Sources/macdoctor/main.swift`.

@@ -14,14 +14,23 @@ let package = Package(
             name: "MacDoctorCore",
             resources: [.process("Resources")]
         ),
+        // Ações (Lixeira). Fica fora do motor para que ele continue somente leitura.
+        .target(
+            name: "MacDoctorActions",
+            dependencies: ["MacDoctorCore"]
+        ),
         // CLI fina em cima do motor. A UI SwiftUI futura usará o mesmo motor.
         .executableTarget(
             name: "macdoctor",
-            dependencies: ["MacDoctorCore"]
+            dependencies: ["MacDoctorCore", "MacDoctorActions"]
         ),
         .testTarget(
             name: "MacDoctorCoreTests",
             dependencies: ["MacDoctorCore"]
+        ),
+        .testTarget(
+            name: "MacDoctorActionsTests",
+            dependencies: ["MacDoctorActions", "MacDoctorCore"]
         ),
     ]
 )

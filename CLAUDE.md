@@ -9,6 +9,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 - M1: `macdoctor tree` (item 2), hardlinks sem contagem dupla (item 3) e `macdoctor space` (item 4: purgeable e snapshots locais) prontos; `scan` e `tree` batem exatamente com `du -sk`. Varredura concorrente pronta (um trabalhador por núcleo; progresso no stderr; Ctrl-C devolve totais parciais). `macdoctor volumes` pronto; `scan` e `tree` não atravessam para outro volume (como `du -x`); aviso de volume de rede ainda não testado num NAS montado. Lista de exclusões pronta (`~/.config/macdoctor/exclusions.txt`; vale para `scan`, `tree`, `diagnose` e `leftovers`, não para `system`). M1 concluído (falta só o teste com o NAS).
 - M1b: `macdoctor system` (item 4b) pronto; áreas de sistema com fonte em `docs/SOURCES.md`. Próximo: `macdoctor cold` (item 5) ou M2.
 - M2: `rules.json` com `version` e `macdoctor rules validate` prontos; teste garante que toda regra e área tem linha em `docs/SOURCES.md`. Regras de Homebrew, npm, pip e uv prontas (uv só com `uv cache prune/clean`, nunca apagar a pasta); `diagnose` não soma duas vezes regras aninhadas. `macdoctor leftovers` (sobras de apps em `Application Support`, sempre `review`) pronto; conferido no Mac do autor (2026-12-27); ignora serviços do `launchd` do macOS e as pastas de `Leftovers.ignoredNames` (cada uma com fonte), e avisa quando a pasta tem documentos. M2 concluído.
+- M3: `macdoctor trash <id>` pronto (módulo `MacDoctorActions`): simula por padrão; `--apply` pede confirmação num terminal, usa a Lixeira e registra em `~/.config/macdoctor/actions.jsonl`. Pula pastas protegidas, excluídas, ilegíveis, atalhos e as de regras sem ação `trash` (ex.: renv e pip dentro de `~/Library/Caches`). Testes nunca usam a Lixeira de verdade. Próximo: M4.
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
@@ -18,7 +19,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 - Cada regra em `Sources/MacDoctorCore/Resources/rules.json` precisa de uma linha em `docs/SOURCES.md` dizendo **como foi verificada** (documentação da Apple, `du`, `fs_usage`, `tmutil`, observação própria). Não invente fontes nem URLs; se não foi verificada, marque como pendente.
 
 **Segurança.**
-- O motor é somente leitura. Nenhuma função do `MacDoctorCore` apaga, move ou escreve em pastas do usuário.
+- O motor é somente leitura. Nenhuma função do `MacDoctorCore` apaga, move ou escreve em pastas do usuário. Ações ficam no módulo `MacDoctorActions`.
 - Todo caminho de regra ou de ação passa por `Safety.validate` (dentro de `$HOME`, fora das pastas protegidas, symlinks resolvidos). Comandos que só medem (`scan`, `tree`) aceitam qualquer caminho; ver `logs/DECISIONS.md`.
 - Quando houver ações: padrão é `--dry-run`; apagar = `FileManager.trashItem` (Lixeira), nunca `removeItem`; mover ao NAS = copiar → conferir SHA-256 → só então mandar o original à Lixeira.
 - Sem helper privilegiado nem `sudo` no MVP.
@@ -45,6 +46,7 @@ Versão completa, com marcos M0–M8 (e M5b, integração opcional com o OpenCla
 swift build
 swift test
 swift run macdoctor diagnose [--json] [--rules arquivo.json]
+swift run macdoctor trash <id-da-regra> [--apply] [--rules arquivo.json] [--json]
 swift run macdoctor leftovers [--json]
 swift run macdoctor rules validate [arquivo.json]
 swift run macdoctor scan <caminho> [--json]

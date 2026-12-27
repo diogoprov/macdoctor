@@ -1,4 +1,5 @@
 import Foundation
+import MacDoctorActions
 import MacDoctorCore
 
 let usage = """
@@ -7,6 +8,8 @@ macdoctor — diagnóstico de disco do Mac (somente leitura)
 USO:
   macdoctor diagnose [--rules arquivo.json] [--json]
   macdoctor leftovers [--json]                     (possíveis sobras de apps removidos)
+  macdoctor trash <id-da-regra> [--apply] [--rules arquivo.json] [--json]
+                                                   (simula; --apply manda para a Lixeira)
   macdoctor rules validate [arquivo.json]          (regras do pacote por padrão)
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
@@ -19,7 +22,8 @@ scan, tree, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
-O app não apaga nem move nada.
+Só o trash com --apply move arquivos, sempre para a Lixeira e com confirmação. Sem --apply,
+ele só mostra o que faria. Os outros comandos não apagam nem movem nada.
 """
 
 func bytesString(_ n: Int64) -> String {
@@ -118,20 +122,27 @@ var args = Array(CommandLine.arguments.dropFirst())
 let wantsJSON = args.contains("--json")
 args.removeAll { $0 == "--json" }
 
-switch args.first {
-case "diagnose":
-    var rulesFile: String?
-    if let i = args.firstIndex(of: "--rules") {
-        guard args.indices.contains(i + 1) else { fail("--rules exige um caminho") }
-        rulesFile = args[i + 1]
-    }
-    let ruleSet: RuleSet
+/// Tira `--rules arquivo` de `args` e devolve o arquivo.
+func takeRulesOption() -> String? {
+    guard let i = args.firstIndex(of: "--rules") else { return nil }
+    guard args.indices.contains(i + 1) else { fail("--rules exige um caminho") }
+    let file = args[i + 1]
+    args.removeSubrange(i...(i + 1))
+    return file
+}
+
+/// Regras do arquivo, ou as do pacote.
+func loadRules(_ file: String?) -> RuleSet {
     do {
-        ruleSet = try rulesFile.map { try RuleSet.load(from: URL(fileURLWithPath: $0)) }
-            ?? RuleSet.bundled()
+        return try file.map { try RuleSet.load(from: URL(fileURLWithPath: $0)) } ?? RuleSet.bundled()
     } catch {
         fail("Falha ao carregar regras: \((error as? RuleError)?.message ?? error.localizedDescription)")
     }
+}
+
+switch args.first {
+case "diagnose":
+    let ruleSet = loadRules(takeRulesOption())
     let exclusions = loadExclusions()
     let findings = Diagnose.run(rules: ruleSet, excluding: exclusions)
     if wantsJSON {
@@ -152,6 +163,79 @@ case "diagnose":
         if findings.contains(where: { $0.unreadable > 0 }) {
             print("Aviso: alguns itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
         }
+    }
+
+case "trash":
+    let ruleSet = loadRules(takeRulesOption())
+    args.removeFirst()
+    let apply = args.contains("--apply")
+    guard !(apply && args.contains("--dry-run")) else { fail("Use --apply ou --dry-run, não os dois.") }
+    args.removeAll { $0 == "--apply" || $0 == "--dry-run" }
+    guard args.count == 1, let id = args.first, !id.hasPrefix("-") else { fail(usage) }
+    guard !(apply && wantsJSON) else { fail("--json só vale na simulação; as ações ficam em \(Trash.defaultLog().path).") }
+
+    let exclusions = loadExclusions()
+    let (outcome, interrupted) = measuring { progress in
+        Result { try Trash.plan(ruleID: id, rules: ruleSet, excluding: exclusions, progress: progress) }
+    }
+    if interrupted {
+        writeErr("Interrompido; nada foi movido.\n")
+        exit(130)
+    }
+    let plan: TrashPlan
+    do {
+        plan = try outcome.get()
+    } catch {
+        fail((error as? TrashError)?.message ?? error.localizedDescription)
+    }
+    if wantsJSON {
+        printJSON(plan)
+        break
+    }
+
+    print("\(plan.rule.title) [\(plan.rule.risk.rawValue)]\n\(plan.path)")
+    plan.rule.note.map { print($0) }
+    print("")
+    let small = plan.items.filter { $0.bytes < 1_000_000 }
+    for item in plan.items where item.bytes >= 1_000_000 {
+        print("\(bytesString(item.bytes).padding(toLength: 10, withPad: " ", startingAt: 0)) \((item.path as NSString).lastPathComponent)")
+    }
+    if !small.isEmpty {
+        print("\(bytesString(small.reduce(0) { $0 + $1.bytes }).padding(toLength: 10, withPad: " ", startingAt: 0)) em \(small.count) \(small.count == 1 ? "item" : "itens") com menos de 1 MB (nomes no --json)")
+    }
+    for reason in Set(plan.skipped.map(\.reason)).sorted() {
+        let names = plan.skipped.filter { $0.reason == reason }.map { ($0.path as NSString).lastPathComponent }
+        print("Pulados (\(reason)): \(names.joined(separator: ", "))")
+    }
+    print("\nTotal: \(plan.items.count) itens, \(bytesString(plan.bytes))")
+    if plan.items.isEmpty { break }
+
+    guard apply else {
+        print("Simulação: nada foi movido. Para mandar estes itens à Lixeira, rode de novo com --apply.")
+        break
+    }
+    guard isatty(STDIN_FILENO) == 1 else { fail("--apply precisa de confirmação num terminal; nada foi movido.") }
+    if plan.rule.risk == .review {
+        print("Atenção: estes arquivos podem não ser recriados pelo sistema. Revise a lista.")
+    }
+    print("Feche os apps que usam esta pasta antes de continuar.")
+    print("Mandar para a Lixeira? Digite sim para confirmar: ", terminator: "")
+    fflush(stdout)
+    guard readLine()?.trimmingCharacters(in: .whitespaces).lowercased() == "sim" else {
+        print("Cancelado; nada foi movido.")
+        break
+    }
+    do {
+        let log = Trash.defaultLog()
+        let result = try Trash.apply(plan, excluding: exclusions, log: log)
+        print("Na Lixeira: \(result.moved.count) itens, \(bytesString(result.moved.reduce(0) { $0 + $1.bytes })). O espaço só é liberado quando você esvaziar a Lixeira.")
+        print("Registro: \(log.path)")
+        for f in result.failures {
+            writeErr("Não movido: \(f.path) (\(f.reason))\n")
+        }
+        if !result.failures.isEmpty { exit(1) }
+    } catch {
+        fail("Interrompido por erro no registro: \(error.localizedDescription)")
     }
 
 case "leftovers":
