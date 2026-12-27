@@ -13,6 +13,8 @@ USO:
   macdoctor rules validate [arquivo.json]          (regras do pacote por padrão)
   macdoctor scan <caminho> [--json]
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
+  macdoctor dupes <caminho> [--min-size X] [--json]
+                                                   (arquivos com conteúdo idêntico; padrão 1MB)
   macdoctor cold <caminho> [--days N] [--min-size X] [--json]
                                                    (arquivos grandes sem uso; padrão: 180 dias, 500MB)
   macdoctor archive <item>... --to <pasta> [--apply] [--json]
@@ -25,7 +27,7 @@ USO:
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree, cold, trash, archive, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, cold, dupes, trash, archive, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
@@ -459,6 +461,55 @@ case "cold":
             shapefile .shp/.dbf/.shx, uma biblioteca do EndNote .enl/.Data) devem ser movidos juntos.
             """)
         }
+        excludedNote(report.excluded).map { print($0) }
+        if report.unreadable > 0 {
+            print("Aviso: \(report.unreadable) itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
+        }
+    }
+    if interrupted { exit(130) }
+
+case "dupes":
+    guard let minBytes = Cold.parseSize(takeOption("--min-size") ?? "1MB") else {
+        fail("--min-size exige um tamanho, como 1MB ou 1.5GB")
+    }
+    guard args.count == 2, !args[1].hasPrefix("-") else { fail(usage) }
+    guard let real = realpath(args[1], nil) else { fail("Caminho não existe: \(args[1])") }
+    let url = URL(fileURLWithPath: String(cString: real))
+    free(real)
+    guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
+        fail("Não é uma pasta: \(url.path)")
+    }
+    warnIfNetwork(url)
+    let exclusions = loadExclusions()
+    let (report, interrupted) = measuring {
+        Duplicates.find(in: url, minBytes: minBytes, excluding: exclusions, progress: $0)
+    }
+    if wantsJSON {
+        printJSON(report)
+    } else {
+        let useful = report.groups.filter { $0.reclaimableBytes > 0 }
+        for g in useful {
+            print("\(bytesString(g.reclaimableBytes)) a liberar: \(g.copies.count) cópias de \(bytesString(g.size))")
+            for c in g.copies {
+                let note = c.hardlinks > 1 ? "  [\(c.hardlinks) hardlinks]" : c.sharesSpace ? "  [clone]" : ""
+                print("    \(c.path)\(note)")
+            }
+        }
+        print("\nDuplicados com \(bytesString(minBytes)) ou mais: \(useful.count) grupos, até \(bytesString(report.reclaimableBytes)) a liberar")
+        if !useful.isEmpty {
+            print("""
+            Confira antes de apagar: uma cópia pode ser necessária onde está (um PDF dentro da
+            biblioteca do EndNote ou do Mendeley, dados de um projeto, um backup). Numa pasta
+            sincronizada com o iCloud, apagar aqui apaga em todos os aparelhos. Com snapshots do
+            Time Machine, o espaço pode demorar a aparecer.
+            """)
+        }
+        let shared = report.groups.count - useful.count
+        if shared > 0 {
+            print("\(shared) grupos não listados já dividem o mesmo espaço no disco (clones ou hardlinks); apagar cópias deles não libera nada.")
+        }
+        if !report.packages.isEmpty { print("\(report.packages.count) pacotes (apps, bibliotecas do Fotos…) não foram examinados por dentro; --json lista quais.") }
+        if report.onlyInCloud > 0 { print("\(report.onlyInCloud) arquivos que estão só na nuvem não foram comparados.") }
         excludedNote(report.excluded).map { print($0) }
         if report.unreadable > 0 {
             print("Aviso: \(report.unreadable) itens não puderam ser lidos. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")

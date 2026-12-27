@@ -67,7 +67,8 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [x] Teste com diretório local simulando o NAS (incluindo falha no meio da cópia)
 - [ ] Testar `archive` e `restore` no NAS real, por SMB: atributos do Mac, nomes com acento, conexão que cai no meio da cópia e aviso de volume de rede
 - [ ] NAS que também roda serviços: o NAS de uso previsto tem o OpenClaw (assistente de IA) instalado. Gravar só numa pasta de arquivo escolhida pelo usuário, nunca nas pastas do serviço; documentar que um serviço com acesso a essa pasta pode ler, alterar ou apagar os arquivos, e recomendar que ele fique sem acesso a ela
-- [ ] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também liberam pouco, e como identificá-los fica a verificar antes da implementação
+- [x] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também não, e são identificados por `ATTR_CMNEXT_CLONEID`
+- [ ] `archive`: avisar quando o item está numa pasta sincronizada com o iCloud (Documents e Desktop podem estar): mandar o original para a Lixeira o tira do iCloud e dos outros aparelhos
 - [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`
 
 **Pronto quando:** uma cópia interrompida nunca apaga o original, e `restore` devolve os arquivos com hash idêntico; num teste com cópias, hardlinks e arquivos de mesmo tamanho e conteúdo diferente, `dupes` agrupa só as cópias reais.
