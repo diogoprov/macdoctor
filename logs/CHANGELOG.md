@@ -24,3 +24,6 @@
 
 ## 2026-12-27 15:19 America/Campo_Grande — duplicados
 - Novos `Sources/MacDoctorCore/Duplicates.swift` e `FileHash.swift` (o SHA-256 saiu de `Archive.swift` para ser usado pelos dois); comando `dupes`; testes em `Tests/MacDoctorCoreTests/DuplicatesTests.swift`.
+
+## 2026-12-27 15:53 America/Campo_Grande — itens que iniciam sozinhos
+- Novo `Sources/MacDoctorCore/Startup.swift`; comando `startup`; testes em `Tests/MacDoctorCoreTests/StartupTests.swift`.
