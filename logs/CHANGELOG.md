@@ -12,3 +12,6 @@
 ## 2026-12-05 11:14 America/Campo_Grande — CI e SOURCES
 - Adicionado `.github/workflows/ci.yml`.
 - `docs/SOURCES.md` preenchido, com legenda de status (verificada/parcial/pendente).
+
+## 2026-12-23 14:48 America/Campo_Grande — detector de sobras
+- Novo `Sources/MacDoctorCore/Leftovers.swift` e comando `macdoctor leftovers` em `Sources/macdoctor/main.swift`; testes `LeftoverTests`; terceira tabela em `docs/SOURCES.md`.

@@ -714,6 +714,12 @@ final class SourcesTests: XCTestCase {
             XCTAssertTrue(rows.contains(area.id), "área \(area.id) sem linha em docs/SOURCES.md")
         }
     }
+
+    func testEveryIgnoredLeftoverFolderHasASourceRow() throws {
+        let tables = try tableIDs()
+        XCTAssertGreaterThanOrEqual(tables.count, 3)
+        XCTAssertEqual(Set(tables[2]), Leftovers.ignoredNames.union([Leftovers.applePrefix + "*"]))
+    }
 }
 
 /// M2: regras aninhadas (ex.: cache do Homebrew dentro de ~/Library/Caches) não contam duas vezes.
@@ -743,5 +749,173 @@ final class NestedFindingTests: XCTestCase {
         XCTAssertNil(byID["other"]?.insideRuleID)
         let caches = try XCTUnwrap(byID["caches"]), other = try XCTUnwrap(byID["other"])
         XCTAssertEqual(Diagnose.total(findings), caches.bytes + other.bytes)
+    }
+}
+
+/// M2: detector de sobras de apps removidos, com apps e pastas simulados.
+final class LeftoverTests: XCTestCase {
+    private var home: URL!
+    private var support: URL { home.appendingPathComponent("Library/Application Support") }
+    private var appFolder: URL { home.appendingPathComponent("Applications") }
+
+    override func setUpWithError() throws {
+        home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macdoctor-left-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: appFolder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: home)
+    }
+
+    private func makeApp(_ path: String, id: String, name: String) throws {
+        let contents = appFolder.appendingPathComponent(path).appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let plist = ["CFBundleIdentifier": id, "CFBundleName": name]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+    }
+
+    private func makeSupport(_ name: String, bytes: Int = 1_000) throws {
+        let dir = support.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(repeating: 1, count: bytes).write(to: dir.appendingPathComponent("dados.bin"))
+    }
+
+    private var commandFolder: URL { home.appendingPathComponent("bin") }
+    private var serviceFolder: URL { home.appendingPathComponent("LaunchAgents") }
+
+    private func detect(excluding: Exclusions = .none) throws -> LeftoverReport {
+        try Leftovers.run(
+            home: home, appFolders: [appFolder], commandFolders: [commandFolder],
+            serviceFolders: [serviceFolder], excluding: excluding)
+    }
+
+    func testFolderNamedAfterSystemServiceIsIgnored() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        try FileManager.default.createDirectory(at: serviceFolder, withIntermediateDirectories: true)
+        let jobs: [[String: Any]] = [
+            ["Label": "com.apple.um", "Program": "/usr/libexec/servicoumd"],
+            ["Label": "com.apple.dois", "ProgramArguments": ["/usr/libexec/ServicoDois", "-x"]],
+        ]
+        for (i, job) in jobs.enumerated() {
+            try PropertyListSerialization.data(fromPropertyList: job, format: .binary, options: 0)
+                .write(to: serviceFolder.appendingPathComponent("\(i).plist"))
+        }
+        for name in ["servicoumd", "servicodois", "servicoumdx"] { try makeSupport(name) }
+        let report = try detect()
+        XCTAssertEqual(report.leftovers.map(\.name), ["servicoumdx"], "só o nome exato do programa conta")
+        XCTAssertEqual(report.doubtful, [])
+    }
+
+    func testFolderNamedAfterInstalledCommandIsDoubtful() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        try FileManager.default.createDirectory(at: commandFolder, withIntermediateDirectories: true)
+        try Data().write(to: commandFolder.appendingPathComponent("gerador"))
+        try makeSupport("Gerador")
+        try makeSupport("Zebra")
+        let report = try detect()
+        XCTAssertEqual(report.leftovers.map(\.name), ["Zebra"])
+        XCTAssertEqual(report.doubtful, ["Gerador"])
+    }
+
+    func testUnreadableFolderHasUnknownSize() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        try makeSupport("Trancada")
+        try FileManager.default.createDirectory(
+            at: support.appendingPathComponent("Vazia"), withIntermediateDirectories: true)
+        let locked = support.appendingPathComponent("Trancada")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        let byName = Dictionary(uniqueKeysWithValues: try detect().leftovers.map { ($0.name, $0) })
+        XCTAssertEqual(byName["Trancada"]?.sizeUnknown, true)
+        XCTAssertEqual(byName["Vazia"]?.sizeUnknown, false, "vazia é zero de verdade")
+    }
+
+    func testDocumentsAreCounted() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        try makeSupport("Zebra")
+        let deep = support.appendingPathComponent("Zebra/a/b")
+        try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
+        for name in ["artigo.PDF", "tese.docx", "cache.db"] {
+            try Data([1]).write(to: deep.appendingPathComponent(name))
+        }
+        XCTAssertEqual(try detect().leftovers.map(\.documentCount), [2])
+
+        let exclusions = Exclusions.parse("~/Library/Application Support/Zebra/a", home: home)
+        XCTAssertEqual(try detect(excluding: exclusions).leftovers.map(\.documentCount), [0])
+    }
+
+    func testOnlyFoldersWithoutAppAreLeftovers() throws {
+        try makeApp("Editor Bom.app", id: "com.acme.editor", name: "Editor")
+        try makeApp("Sub/Planilha.app", id: "org.exemplo.planilha", name: "Planilha")
+        for name in ["com.acme.editor", "com.acme.editor.helper", "Editor Bom", "editor",
+                     "org.exemplo.planilha",                       // app numa subpasta
+                     "com.apple.alguma", "MobileSync",             // ignoradas
+                     "com.acme.antigo", "Acme"] {                  // mesma empresa: dúvida
+            try makeSupport(name)
+        }
+        try makeSupport("com.sumiu.app", bytes: 10_000)
+        try makeSupport("Zebra", bytes: 200_000)
+        try Data([1]).write(to: support.appendingPathComponent("solto.txt"))
+        try FileManager.default.createSymbolicLink(
+            at: support.appendingPathComponent("Atalho"), withDestinationURL: home)
+
+        let report = try detect()
+        XCTAssertEqual(report.appCount, 2)
+        XCTAssertEqual(report.leftovers.map(\.name), ["Zebra", "com.sumiu.app"], "da maior para a menor")
+        XCTAssertTrue(report.leftovers.allSatisfy { $0.risk == .review })
+        XCTAssertEqual(report.doubtful, ["Acme", "com.acme.antigo"])
+        XCTAssertEqual(report.unreadableAppFolders, [])
+        let zebra = try XCTUnwrap(report.leftovers.first)
+        XCTAssertEqual(zebra.bytes, Scanner.size(of: support.appendingPathComponent("Zebra")).bytes)
+        XCTAssertEqual(zebra.fileCount, 1)
+    }
+
+    func testExcludedFolderIsNotReported() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        try makeSupport("Zebra")
+        let exclusions = Exclusions.parse("~/Library/Application Support/Zebra", home: home)
+        XCTAssertEqual(exclusions.paths.count, 1)
+        XCTAssertEqual(try detect(excluding: exclusions).leftovers, [])
+    }
+
+    func testWithoutAppsNothingIsCalledLeftover() throws {
+        try makeSupport("Zebra")
+        XCTAssertThrowsError(try detect()) {
+            XCTAssertEqual($0 as? Leftovers.LeftoverError, .noAppsFound)
+        }
+    }
+
+    func testUnreadableAppFolderIsReported() throws {
+        try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
+        let locked = appFolder.appendingPathComponent("Trancada")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        XCTAssertEqual(try detect().unreadableAppFolders.count, 1)
+    }
+
+    func testAppWithoutInfoPlistStillCountsByFileName() throws {
+        try FileManager.default.createDirectory(
+            at: appFolder.appendingPathComponent("Zebra.app"), withIntermediateDirectories: true)
+        try makeSupport("Zebra")
+        XCTAssertEqual(try detect().leftovers, [])
+    }
+
+    func testMatchLevels() {
+        let apps = [
+            InstalledApp(bundleID: "com.acme.Editor", names: ["Café Editor"]),
+            InstalledApp(bundleID: "net.zip.zip", names: ["Zip"]),
+        ]
+        XCTAssertEqual(Leftovers.match("COM.ACME.EDITOR", apps: apps), .installed)
+        XCTAssertEqual(Leftovers.match("cafe-editor", apps: apps), .installed)
+        XCTAssertEqual(Leftovers.match("com.acme.editorial", apps: apps), .doubtful, "não é o mesmo ID")
+        XCTAssertEqual(Leftovers.match("AcmeSoftware", apps: apps), .doubtful)
+        XCTAssertEqual(Leftovers.match("Café Editor Dados", apps: apps), .doubtful)
+        XCTAssertEqual(Leftovers.match("org.outro.zip", apps: apps), .doubtful, "mesmo nome, outro ID")
+        XCTAssertEqual(Leftovers.match("Zipline", apps: apps), .none, "nome curto não vale como semelhança")
+        XCTAssertEqual(Leftovers.match("com.outra.coisa", apps: apps), .none)
     }
 }
