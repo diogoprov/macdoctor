@@ -24,6 +24,7 @@ USO:
                                                    (sem item: lista o que foi arquivado)
   macdoctor startup [--json]                       (o que apps instalaram para rodar sozinho)
   macdoctor memory [--json]                        (falta de memória, swap e quem mais usa)
+  macdoctor disks [--json]                         (saúde do SSD e de outros discos)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
@@ -460,6 +461,44 @@ case "memory":
     if report.unmeasuredProcesses > 0 {
         print("\(report.unmeasuredProcesses) processos do sistema ou de outros usuários não puderam ser medidos sem senha de administrador.")
     }
+
+case "disks":
+    guard args.count == 1 else { fail(usage) }
+    let report: DisksReport
+    do {
+        report = try Disks.run()
+    } catch {
+        fail("Erro ao consultar os discos: \(error)")
+    }
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    for d in report.disks {
+        var kind = [d.isSolidState.map { $0 ? "SSD" : "disco" } ?? "disco"]
+        if let isInternal = d.isInternal { kind.append(isInternal ? "interno" : "externo") }
+        if let size = d.sizeBytes { kind.append(bytesString(size)) }
+        print("\(d.model ?? d.device) (\(d.device)) — \(kind.joined(separator: ", "))")
+        switch d.condition {
+        case .ok: print("  Sem sinal de problema: o disco passa no próprio teste (SMART).")
+        case .attention: print("  ATENÇÃO: o disco passa no próprio teste (SMART), mas há sinal de desgaste ou erro. Confira o backup.")
+        case .failing: print("  FALHANDO: o disco informa que está com defeito. Faça backup agora e procure assistência.")
+        case .unknown: print("  Não dá para saber: SMART \(d.smartStatus.map { "\"\($0)\"" } ?? "não informado") (comum em discos USB).")
+        }
+        if let used = d.percentageUsed { print("  Vida prevista pelo fabricante já usada: \(used)%") }
+        if let errors = d.mediaErrors { print("  Erros de leitura ou gravação: \(errors)") }
+        if let spare = d.availableSparePercent {
+            print("  Reserva para blocos com defeito: \(spare)%" + (d.spareThresholdPercent.map { " (baixa se menor que \($0)%)" } ?? ""))
+        }
+        if let written = d.bytesWritten { print("  Total já gravado: \(bytesString(written))") }
+        if let celsius = d.temperatureCelsius { print("  Temperatura: \(celsius) °C") }
+    }
+    if report.disks.isEmpty { print("Nenhum disco pôde ser lido.") }
+    for name in report.unreadable { print("Aviso: não foi possível ler \(name)") }
+    print("""
+
+    Um disco pode falhar sem aviso: nenhum destes números substitui o backup.
+    """)
 
 case "leftovers":
     let exclusions = loadExclusions()

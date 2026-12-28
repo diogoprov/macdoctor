@@ -200,3 +200,11 @@
 - **Programas:** `ri_phys_footprint` (`proc_pid_rusage`), que inclui memória comprimida e no swap. Processos dentro do mesmo `.app` são somados.
 - **Limite:** sem root só dá para medir os processos do próprio usuário; os outros são contados e a saída avisa. As páginas do Safari são processos do WebKit fora do app, e não há forma documentada de saber de qual app são.
 - **Verificação:** uso e swap iguais aos de `vm_stat` e `sysctl`; memória por programa igual à do `top`, salvo variação de poucos MB entre as leituras e a forma de nomear. Níveis de aperto só testados com valores simulados.
+
+## 2026-12-27 22:12 America/Campo_Grande — M5: `macdoctor disks`
+- **Fonte:** `diskutil list -plist physical` e `diskutil info -plist <disco>`, sem senha. Ler o SMART direto pelo IOKit (`NVMeSMARTLibExternal.h`) daria os mesmos campos com muito mais código.
+- **Detalhes podem faltar:** a própria chave se chama `SMARTDeviceSpecificKeysMayVaryNotGuaranteed`. Cada campo ausente aparece como não informado, nunca como zero.
+- **Significado dos campos:** o cabeçalho da Apple remete à especificação NVMe 1.0c, que não consegui baixar; usei a [descrição da mesma estrutura pela Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/nvme/ns-nvme-nvme_health_info_log). Dados gravados: unidade de mil blocos de 512 bytes; vida usada pode passar de 100% sem que o disco tenha falhado.
+- **Diagnóstico:** `Verified` = sem sinal de problema; `Failing` = falhando; qualquer outro valor = não dá para saber. "Atenção" se há erros de mídia, reserva abaixo do limite do próprio disco ou vida usada de 100% ou mais; esse critério é nosso.
+- **Não verificado:** o texto `Failing` e discos externos reais; só testados com saída simulada.
+- **Verificação:** neste Mac, o aumento do total gravado durante uma gravação de 2 GB (2,39 GB) bateu com o contador do IOKit (2,38 GB, `IOBlockStorageDriver`).
