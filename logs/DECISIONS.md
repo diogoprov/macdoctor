@@ -241,3 +241,10 @@
 - **`system` fica de fora:** levou 29 s neste Mac; o relatório inteiro levou 7 s.
 - **CPU medida primeiro,** para a varredura do próprio MacDoctor não aparecer no uso.
 - **Verificação:** totais iguais aos de `diagnose`, `leftovers`, `startup` e `battery` rodados em seguida.
+
+## 2026-12-28 09:28 America/Campo_Grande — M6: ícone do app
+- **Escolha do autor:** perereca com estetoscópio, entre três propostas originais. Rejeitadas: disco com estetoscópio (vira só um disco em 16 px) e notebook com batimento (genérico).
+- **Formato `.icon`:** um desenho em SVG e o fundo descrito em `icon.json`; o `actool` gera as versões clara, escura e monocromática e um `.icns` para macOS antigos.
+- **Sem o Xcode completo,** o app é montado com o ícone genérico e o script avisa. `swift build` e o CI não dependem do ícone.
+- **Verificação:** ícone lido do app montado pelo macOS 27 em 256, 64, 32 e 16 px; versões clara e escura exportadas pelo Icon Composer.
+- **Não verificado:** macOS 13 a 26 e a versão monocromática.
