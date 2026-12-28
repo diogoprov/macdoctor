@@ -19,9 +19,14 @@ let package = Package(
             name: "MacDoctorActions",
             dependencies: ["MacDoctorCore"]
         ),
-        // CLI fina em cima do motor. A UI SwiftUI futura usará o mesmo motor.
+        // CLI fina em cima do motor.
         .executableTarget(
             name: "macdoctor",
+            dependencies: ["MacDoctorCore", "MacDoctorActions"]
+        ),
+        // App com janelas (M6), em cima do mesmo motor. `scripts/build-app.sh` monta o .app.
+        .executableTarget(
+            name: "MacDoctorApp",
             dependencies: ["MacDoctorCore", "MacDoctorActions"]
         ),
         .testTarget(

@@ -39,3 +39,6 @@
 
 ## 2026-12-27 22:58 America/Campo_Grande — uso do processador
 - Novo `Sources/MacDoctorCore/CPU.swift`; comando `cpu`; testes em `Tests/MacDoctorCoreTests/CPUTests.swift`.
+
+## 2026-12-28 08:39 America/Campo_Grande — app (M6)
+- Novo alvo `MacDoctorApp` em `Sources/MacDoctorApp/`; novo `scripts/build-app.sh`; `dist/` no `.gitignore`.

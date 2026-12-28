@@ -223,3 +223,12 @@
 - **Unidade:** 100% = um núcleo inteiro; processos do mesmo app são somados.
 - **Limites:** o `ps` não lista o `kernel_task`, e quem termina durante a medição não aparece. A saída avisa que é um retrato de poucos segundos e não classifica nenhum programa como problema.
 - **Verificação:** com uma carga que mediu o próprio uso (98,1% de um núcleo), quatro medições deram de 96,5% a 99,0%. A soma dos programas mais o `kernel_task` ficou de 1 a 2% abaixo do total do Mac. O total bate com o do `top`, mas o valor por processo do `top` ficou cerca de 17% abaixo da carga conhecida; por isso ele não serve de referência aqui.
+
+## 2026-12-28 08:39 America/Campo_Grande — M6: primeiro protótipo do app
+- **Escopo:** painel, lista de limpeza e envio à Lixeira. Mapa de disco, frios, duplicados e NAS ficam para depois. O app veio antes do `macdoctor report` (M5) por decisão do autor.
+- **Sem regra própria:** o app chama `Diagnose.run`, `Trash.plan` e `Trash.apply`, com as mesmas travas, exclusões e registro da CLI. Só há botão de limpeza nas regras com ação `trash`.
+- **Selo "Só pelo comando indicado":** para regras recriáveis sem ação `trash` (uv, npm, pip). O selo "É recriado sozinho" ao lado de "Nunca apague a pasta" induziria a erro.
+- **O total não é "espaço a liberar":** soma Downloads, Docker e outras pastas que o app não limpa; a tela diz isso.
+- **Montagem por script, sem projeto do Xcode:** `scripts/build-app.sh`, com assinatura avulsa e sem notarização (M7).
+- **Verificação:** envio à Lixeira feito pela tela com pasta pessoal falsa num disco de teste: o cache foi para a Lixeira daquele disco, o do pip ficou no lugar e o registro foi gravado lá. Com a pasta real, só leitura: total igual ao do `diagnose`.
+- **Não verificado:** macOS 13 a 26, modo claro, VoiceOver e uso com Acesso Total ao Disco concedido ao app.
