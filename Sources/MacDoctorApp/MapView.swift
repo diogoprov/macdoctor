@@ -171,6 +171,7 @@ func realFolder(_ path: String) throws -> URL {
 struct MeasuringView: View {
     let path: String
     let progress: ScanProgress
+    var detail: (ScanProgress) -> String = { "\(fileSize($0.bytes)) em \($0.fileCount.formatted()) arquivos" }
     @State private var isCancelling = false
 
     var body: some View {
@@ -178,7 +179,7 @@ struct MeasuringView: View {
             ProgressView()
             Text("Medindo: \(folderName(path))").lineLimit(1).truncationMode(.middle)
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                Text("\(fileSize(progress.bytes)) em \(progress.fileCount.formatted()) arquivos").monospacedDigit().foregroundStyle(.secondary)
+                Text(detail(progress)).monospacedDigit().foregroundStyle(.secondary)
             }
             Button(isCancelling ? "Cancelando…" : "Cancelar") {
                 isCancelling = true

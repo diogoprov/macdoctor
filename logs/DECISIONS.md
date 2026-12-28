@@ -276,3 +276,11 @@
 - **Regra no motor:** "pasta pequena" saiu do comando e virou `Leftover.isSmall`, usada pelo app e pela CLI. Pasta com documentos ou sem acesso nunca é pequena (com teste).
 - **Verificação:** saída do comando idêntica à anterior; tela conferida com uma pasta pessoal fictícia que cobre todos os casos.
 - **Não verificado:** a tela com a pasta pessoal real, o clique que abre os grupos, modo claro e VoiceOver.
+
+## 2026-12-28 13:01 America/Campo_Grande — M6: tela de duplicados
+- **Só leitura:** só há "Mostrar no Finder". Mandar cópias à Lixeira continua um item separado do M4 (manter sempre uma cópia, `Safety.validate`).
+- **Uma busca, vários filtros:** a tela busca a partir de 1 MB (padrão do comando `dupes`) e o seletor filtra com `DuplicateReport.narrowed`, no motor. Um teste garante o mesmo resultado de buscar de novo. Na pasta pessoal do autor, a busca levou 16 s pela CLI (1.378 grupos).
+- **Limite conhecido:** as contagens do que foi pulado (pacotes, arquivos só na nuvem) são as da busca de 1 MB e não mudam com o seletor.
+- **Mesmos critérios da CLI:** grupos que já dividem o espaço (clones, hardlinks) não são listados, só contados; cópias que não liberam espaço sozinhas têm aviso.
+- **Verificação:** totais iguais aos de `macdoctor dupes` numa pasta fictícia com cópias, clones, hardlinks, pacote e pasta sem permissão, e numa pasta real (99 grupos e 1,37 GB; 26 grupos e 963,4 MB a partir de 10 MB).
+- **Não verificado:** a pasta pessoal inteira pelo app, modo claro e VoiceOver.

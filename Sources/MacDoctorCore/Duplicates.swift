@@ -29,6 +29,15 @@ public struct DuplicateReport: Codable, Sendable, Equatable {
     public let packages: [String]
     /// Arquivos que estão só na nuvem: lê-los forçaria o download.
     public let onlyInCloud: Int
+
+    /// Os mesmos grupos de uma busca com limite mais alto, sem reler o disco. As contagens do que
+    /// foi pulado continuam as da busca original.
+    public func narrowed(minBytes: Int64) -> DuplicateReport {
+        let kept = groups.filter { $0.size >= minBytes }
+        return DuplicateReport(
+            groups: kept, reclaimableBytes: kept.reduce(0) { $0 + $1.reclaimableBytes },
+            unreadable: unreadable, excluded: excluded, packages: packages, onlyInCloud: onlyInCloud)
+    }
 }
 
 /// Arquivos duplicados (M4). Somente leitura.
