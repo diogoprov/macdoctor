@@ -106,6 +106,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [ ] Orientação de Acesso Total ao Disco no primeiro uso (por ora, aviso com botão quando uma pasta não pôde ser lida)
 - [ ] Acessibilidade (VoiceOver) e modo escuro
+- [ ] Design do ícone do app: desenho original, sem semelhança com o de apps comerciais de limpeza; legível de 16 a 1024 px, nos modos claro e escuro; incluído no `.app` pelo `scripts/build-app.sh`
 
 **Pronto quando:** tudo que o app faz é possível pela CLI e o app não contém regra de negócio própria.
 
