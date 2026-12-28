@@ -321,3 +321,7 @@
 - **Decisões continuam em `logs/DECISIONS.md`:** criar `docs/DECISIONS.md`, como previa o roadmap, duplicaria o registro.
 - **`startup` sem rede:** a conferência de assinatura passou a usar `kSecCSNoNetworkAccess`, para que a promessa do `PRIVACY.md` não dependa do padrão do macOS.
 - **Verificação:** o `PRIVACY.md` foi conferido no código (o que é lido, gravado e executado; nenhuma chamada de rede encontrada). O tráfego não foi medido.
+
+## 2026-12-28 15:08 America/Campo_Grande — M6: acessibilidade concluída
+- O autor concluiu a revisão de duplicados com o VoiceOver ligado e ouviu o aviso "1 cópia na Lixeira", o ponto que faltava. O registro de ações confirma o envio.
+- **Fora do roteiro, e portanto não ouvidas:** as telas Arquivos frios, Sobras de apps, Limpeza e as boas-vindas.
