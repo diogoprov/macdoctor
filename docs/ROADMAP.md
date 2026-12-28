@@ -110,7 +110,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [x] Orientação de Acesso Total ao Disco no primeiro uso (depois, pelo menu Ajuda), além do aviso com botão quando uma pasta não pôde ser lida
 - [x] Modos claro e escuro conferidos em todas as telas
-- [ ] Acessibilidade: estrutura para o VoiceOver pronta (títulos, linhas agrupadas, botões com nome, avisos falados); falta ouvir com o VoiceOver ligado
+- [ ] Acessibilidade: estrutura para o VoiceOver pronta (títulos, linhas agrupadas, botões com nome, avisos falados) e ouvida pelo autor; falta só ouvir o aviso "na Lixeira" no fim da revisão de duplicados
 - [x] Design do ícone do app (perereca com estetoscópio, em `Resources/AppIcon.icon`): desenho original, sem semelhança com o de apps comerciais de limpeza; legível de 16 a 1024 px, nos modos claro e escuro; incluído no `.app` pelo `scripts/build-app.sh`
 
 **Pronto quando:** tudo que o app faz é possível pela CLI e o app não contém regra de negócio própria.
