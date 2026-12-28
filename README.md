@@ -45,11 +45,21 @@ Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.
 
 Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disco** ao Terminal em Ajustes do Sistema → Privacidade e Segurança.
 
+## App (protótipo)
+
+```
+./scripts/build-app.sh
+open dist/MacDoctor.app
+```
+
+Mostra o estado do Mac, o que ocupa espaço e manda caches e logs para a Lixeira, sempre com revisão e confirmação. Ainda não é notarizado: serve para uso no Mac em que foi montado. Para medir todas as pastas, dê Acesso Total ao Disco ao MacDoctor em Ajustes do Sistema > Privacidade e Segurança.
+
 ## Estrutura
 
 - `Sources/MacDoctorCore`: motor (regras, validação de segurança, scanner).
 - `Sources/MacDoctorCore/Resources/rules.json`: regras declarativas.
 - `Sources/macdoctor`: CLI.
+- `Sources/MacDoctorApp`: app com janelas (protótipo).
 - `docs/SOURCES.md`: como cada regra foi verificada (projeto clean-room).
 
 ## Contribuindo com regras

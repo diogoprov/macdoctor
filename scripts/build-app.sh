@@ -1,0 +1,33 @@
+#!/bin/sh
+# Monta dist/MacDoctor.app para uso neste Mac (assinatura avulsa, sem notarização).
+set -eu
+cd "$(dirname "$0")/.."
+
+swift build -c release --product MacDoctorApp
+BIN=$(swift build -c release --show-bin-path)
+APP=dist/MacDoctor.app
+
+rm -rf dist/MacDoctor.app
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN/MacDoctorApp" "$APP/Contents/MacOS/MacDoctor"
+cp -R "$BIN/MacDoctor_MacDoctorCore.bundle" "$APP/Contents/Resources/"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.diogoprov.macdoctor</string>
+    <key>CFBundleName</key><string>MacDoctor</string>
+    <key>CFBundleExecutable</key><string>MacDoctor</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSDownloadsFolderUsageDescription</key><string>O MacDoctor mede o tamanho da pasta Downloads. Nada é alterado sem você confirmar.</string>
+</dict>
+</plist>
+PLIST
+codesign --force --sign - "$APP"
+echo "Pronto: $PWD/$APP"

@@ -12,6 +12,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 - M3: `macdoctor trash <id>` pronto (módulo `MacDoctorActions`): simula por padrão; `--apply` pede confirmação num terminal, usa a Lixeira e registra em `~/.config/macdoctor/actions.jsonl`. Pula pastas protegidas, excluídas, ilegíveis, atalhos e as de regras sem ação `trash` (ex.: renv e pip dentro de `~/Library/Caches`). Testes nunca usam a Lixeira de verdade.
 - M4: `macdoctor cold` pronto (só leitura; usa a data mais recente entre Spotlight e mtime; pacotes contam como um item; pula ocultos). `macdoctor archive` e `macdoctor restore` prontos e testados com imagens de disco; **falta testar no NAS real por SMB**. Manifesto em `~/.config/macdoctor/archive.jsonl` e no destino. `macdoctor dupes` pronto (só leitura; tamanho e depois SHA-256; não conta clones APFS nem hardlinks como espaço a liberar; pula pacotes, ocultos e arquivos só na nuvem). `archive` avisa quando o item sincroniza com o iCloud. Próximo: teste no NAS, duplicados pelo fluxo do M3 ou M5.
 - M5: `macdoctor startup` pronto (só leitura; LaunchAgents e LaunchDaemons, com programa ausente, assinatura e se está rodando). `macdoctor memory` pronto (só leitura; pressão, uso, swap e programas que mais usam, somados por app; processos de outros usuários não são medidos). `macdoctor disks` pronto (só leitura; SMART pelo `diskutil`; disco que não informa aparece como "não dá para saber"; **falta testar com um disco externo real**). `macdoctor battery` pronto (só leitura; `system_profiler`). `macdoctor cpu` pronto (só leitura; duas leituras do `ps` com 3 s de intervalo, todos os usuários). Próximo: `macdoctor report`.
+- M6: primeiro protótipo pronto (`Sources/MacDoctorApp`, SwiftUI): painel, lista de limpeza e envio à Lixeira com revisão e confirmação. `scripts/build-app.sh` monta `dist/MacDoctor.app` (assinatura avulsa: o Acesso Total ao Disco pode precisar ser dado de novo a cada montagem). Para testar sem tocar nos arquivos do usuário: `open -n --env CFFIXED_USER_HOME=<pasta de teste num disco de teste> dist/MacDoctor.app`. Faltam mapa de disco, frios, duplicados, NAS e revisão de acessibilidade.
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
@@ -47,6 +48,7 @@ Versão completa, com marcos M0–M8 (e M5b, integração opcional com o OpenCla
 ```
 swift build
 swift test
+./scripts/build-app.sh            # monta dist/MacDoctor.app
 swift run macdoctor diagnose [--json] [--rules arquivo.json]
 swift run macdoctor cold <caminho> [--days N] [--min-size X] [--json]
 swift run macdoctor dupes <caminho> [--min-size X] [--json]

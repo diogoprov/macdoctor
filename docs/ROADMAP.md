@@ -98,10 +98,13 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 
 ## M6 — App SwiftUI
 
-- [ ] Novo target usando o mesmo `MacDoctorCore`, sem duplicar lógica
-- [ ] Tela de mapa de disco (tipo Space Lens) e lista de achados com nível de risco
-- [ ] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
-- [ ] Orientação de Acesso Total ao Disco no primeiro uso
+- [x] Novo target (`MacDoctorApp`) usando o mesmo `MacDoctorCore`, sem duplicar lógica; `scripts/build-app.sh` monta o `.app` para uso local
+- [x] Painel com disco, memória, processador, saúde dos discos e bateria
+- [x] Lista de achados com nível de risco
+- [ ] Tela de mapa de disco (tipo Space Lens)
+- [ ] Telas de arquivos frios, duplicados, sobras de apps e envio ao NAS
+- [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
+- [ ] Orientação de Acesso Total ao Disco no primeiro uso (por ora, aviso com botão quando uma pasta não pôde ser lida)
 - [ ] Acessibilidade (VoiceOver) e modo escuro
 
 **Pronto quando:** tudo que o app faz é possível pela CLI e o app não contém regra de negócio própria.
