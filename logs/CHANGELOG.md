@@ -33,3 +33,6 @@
 
 ## 2026-12-27 22:12 America/Campo_Grande — saúde dos discos
 - Novo `Sources/MacDoctorCore/Disks.swift`; comando `disks`; testes em `Tests/MacDoctorCoreTests/DisksTests.swift`.
+
+## 2026-12-27 22:31 America/Campo_Grande — saúde da bateria
+- Novo `Sources/MacDoctorCore/Battery.swift`; comando `battery`; testes em `Tests/MacDoctorCoreTests/BatteryTests.swift`.

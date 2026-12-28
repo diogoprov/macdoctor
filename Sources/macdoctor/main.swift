@@ -25,6 +25,7 @@ USO:
   macdoctor startup [--json]                       (o que apps instalaram para rodar sozinho)
   macdoctor memory [--json]                        (falta de memória, swap e quem mais usa)
   macdoctor disks [--json]                         (saúde do SSD e de outros discos)
+  macdoctor battery [--json]                       (saúde da bateria)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
@@ -498,6 +499,39 @@ case "disks":
     print("""
 
     Um disco pode falhar sem aviso: nenhum destes números substitui o backup.
+    """)
+
+case "battery":
+    guard args.count == 1 else { fail(usage) }
+    let report: BatteryReport
+    do {
+        report = try Battery.run()
+    } catch {
+        fail("Erro ao consultar a bateria: \(error)")
+    }
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    guard let b = report.battery else {
+        print("Este Mac não tem bateria.")
+        break
+    }
+    switch b.condition {
+    case .ok: print("A bateria está boa, segundo o macOS.")
+    case .worn: print("A bateria funciona, mas está gasta: guarda menos de 80% da carga original.")
+    case .service: print("O macOS RECOMENDA VERIFICAR A BATERIA (\"\(b.reportedHealth ?? "")\"). Procure assistência.")
+    case .unknown: print("Não dá para saber: o macOS informou \(b.reportedHealth.map { "\"\($0)\"" } ?? "nada") sobre a saúde.")
+    }
+    print("  Capacidade máxima: \(b.maximumCapacityPercent.map { "\($0)% da original" } ?? "não informada")")
+    print("  Ciclos de carga: \(b.cycleCount.map(String.init) ?? "não informados")")
+    if let charge = b.chargePercent {
+        print("  Carga agora: \(charge)%" + (b.isCharging.map { $0 ? " (carregando)" : " (sem carregar)" } ?? ""))
+    }
+    print("""
+
+    O limite de ciclos depende do modelo (1000 nos MacBooks recentes); a tabela da Apple está em
+    https://support.apple.com/102888
     """)
 
 case "leftovers":

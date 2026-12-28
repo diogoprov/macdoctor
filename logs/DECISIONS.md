@@ -208,3 +208,11 @@
 - **Diagnóstico:** `Verified` = sem sinal de problema; `Failing` = falhando; qualquer outro valor = não dá para saber. "Atenção" se há erros de mídia, reserva abaixo do limite do próprio disco ou vida usada de 100% ou mais; esse critério é nosso.
 - **Não verificado:** o texto `Failing` e discos externos reais; só testados com saída simulada.
 - **Verificação:** neste Mac, o aumento do total gravado durante uma gravação de 2 GB (2,39 GB) bateu com o contador do IOKit (2,38 GB, `IOBlockStorageDriver`).
+
+## 2026-12-27 22:31 America/Campo_Grande — M5: `macdoctor battery`
+- **Fonte:** `system_profiler SPPowerDataType -json`, os mesmos dados do app Informações do Sistema.
+- **IOKit rejeitado (o roadmap previa usá-lo):** no macOS 27.2.1, `IOPSCopyPowerSourcesInfo` não trouxe `BatteryHealth` nem `BatteryHealthCondition`, que `IOPSKeys.h` diz existirem.
+- **Limite de ciclos não é mostrado como dado:** o IOKit deu dois valores contraditórios no mesmo Mac (`DesignCycleCount` 300 e `DesignCycleCount9C` 1000). A saída aponta para a [tabela da Apple](https://support.apple.com/102888).
+- **Diagnóstico:** `Good` = boa; `Fair`, `Poor`, `Check Battery` e `Permanent Battery Failure` (valores de `IOPSKeys.h`) = verificar; outro valor = não dá para saber. "Gasta" abaixo de 80% da capacidade, com base no que a Apple diz que a bateria retém no limite de ciclos.
+- **Mac sem bateria** é informado como tal; saída ilegível é erro, não "sem bateria".
+- **Não verificado:** só `Good` foi visto num Mac real; os outros valores e o Mac sem bateria foram testados com saída simulada.
