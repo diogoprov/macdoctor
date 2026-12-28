@@ -31,6 +31,8 @@ public struct TrashRecord: Codable, Sendable, Equatable {
     public let originalPath: String
     public let trashedPath: String
     public let bytes: Int64
+    /// A cópia idêntica que ficou, só no `trash-copy`.
+    public var keptPath: String? = nil
 }
 
 public struct TrashOutcome: Sendable, Equatable {

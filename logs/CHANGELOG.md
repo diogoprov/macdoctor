@@ -63,3 +63,6 @@
 
 ## 2026-12-28 13:21 America/Campo_Grande — boas-vindas e acessibilidade no app
 - Novo `Sources/MacDoctorApp/Welcome.swift` (boas-vindas, `Caution`, `announce`).
+
+## 2026-12-28 13:30 America/Campo_Grande — duplicados pela Lixeira
+- Novos `Sources/MacDoctorActions/TrashCopy.swift` e `Tests/MacDoctorActionsTests/TrashCopyTests.swift`; comando `trash-copy`. `TrashRecord` ganhou `keptPath` (opcional); `Duplicates.cloneID` virou público.

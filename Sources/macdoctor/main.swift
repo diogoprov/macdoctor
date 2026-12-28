@@ -16,6 +16,9 @@ USO:
   macdoctor tree <caminho> [--depth N] [--json]   (N padrão: 1)
   macdoctor dupes <caminho> [--min-size X] [--json]
                                                    (arquivos com conteúdo idêntico; padrão 1MB)
+  macdoctor trash-copy <cópia>... --keep <cópia que fica> [--apply] [--json]
+                                                   (simula; --apply manda para a Lixeira as cópias
+                                                    idênticas à que fica)
   macdoctor cold <caminho> [--days N] [--min-size X] [--json]
                                                    (arquivos grandes sem uso; padrão: 180 dias, 500MB)
   macdoctor archive <item>... --to <pasta> [--apply] [--json]
@@ -33,11 +36,11 @@ USO:
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree, cold, dupes, trash, archive, diagnose, leftovers e report pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, cold, dupes, trash, trash-copy, archive, diagnose, leftovers e report pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
-Só trash, archive e restore, com --apply, mudam arquivos, e sempre com confirmação. Sem --apply,
+Só trash, trash-copy, archive e restore, com --apply, mudam arquivos, e sempre com confirmação. Sem --apply,
 eles só mostram o que fariam. Nada é apagado: o que sai do lugar vai para a Lixeira.
 """
 
@@ -256,6 +259,62 @@ case "trash":
         if !result.failures.isEmpty { exit(1) }
     } catch {
         fail("Interrompido por erro no registro: \(error.localizedDescription)")
+    }
+
+case "trash-copy":
+    args.removeFirst()
+    let apply = args.contains("--apply")
+    guard !(apply && args.contains("--dry-run")) else { fail("Use --apply ou --dry-run, não os dois.") }
+    args.removeAll { $0 == "--apply" || $0 == "--dry-run" }
+    guard let keep = takeOption("--keep"), !keep.isEmpty, !args.isEmpty, !args.contains(where: { $0.hasPrefix("-") })
+    else { fail(usage) }
+    guard !(apply && wantsJSON) else { fail("--json só vale na simulação; as ações ficam em \(Trash.defaultLog().path).") }
+
+    let exclusions = loadExclusions()
+    let (planned, planInterrupted) = measuring { progress in
+        Result { try TrashCopy.plan(paths: args, keep: keep, excluding: exclusions, progress: progress) }
+    }
+    if planInterrupted {
+        writeErr("Nada foi movido.\n")
+        exit(130)
+    }
+    let plan: CopyPlan
+    do {
+        plan = try planned.get()
+    } catch {
+        fail((error as? TrashCopyError)?.message ?? error.localizedDescription)
+    }
+    if wantsJSON {
+        printJSON(plan)
+        break
+    }
+    print("Fica: \(plan.keep)")
+    for item in plan.items {
+        print("Sai:  \(item.path) (\(bytesString(item.bytes)))")
+        if item.inICloud { print("      ATENÇÃO: sincroniza com o iCloud; sai também dos seus outros aparelhos") }
+    }
+    for r in plan.refused { print("Recusado: \(r.path) (\(r.reason))") }
+    print("\nTotal: \(plan.items.count) \(plan.items.count == 1 ? "cópia" : "cópias"), até \(bytesString(plan.bytes))")
+    if plan.items.isEmpty { exit(1) }
+    guard apply else {
+        print("Simulação: nada foi movido. Para mandar estas cópias à Lixeira, rode de novo com --apply.")
+        break
+    }
+    print("O conteúdo é idêntico, mas um programa pode esperar o arquivo onde ele está. Confira os caminhos.")
+    guard confirm("Mandar para a Lixeira?") else { break }
+    let log = Trash.defaultLog()
+    let (outcome, interrupted) = measuring { progress in
+        Result { try TrashCopy.apply(plan, excluding: exclusions, log: log, progress: progress) }
+    }
+    do {
+        let result = try outcome.get()
+        print("Na Lixeira: \(result.moved.count) de \(plan.items.count), \(bytesString(result.moved.reduce(0) { $0 + $1.bytes })). O espaço só é liberado quando você esvaziar a Lixeira.")
+        print("Registro: \(log.path)")
+        for f in result.failures { writeErr("Não movido: \(f.path) (\(f.reason))\n") }
+        if interrupted { exit(130) }
+        if !result.failures.isEmpty { exit(1) }
+    } catch {
+        fail((error as? TrashCopyError)?.message ?? "Interrompido por erro no registro: \(error.localizedDescription)")
     }
 
 case "archive":
@@ -793,6 +852,7 @@ case "dupes":
             biblioteca do EndNote ou do Mendeley, dados de um projeto, um backup). Numa pasta
             sincronizada com o iCloud, apagar aqui apaga em todos os aparelhos. Com snapshots do
             Time Machine, o espaço pode demorar a aparecer.
+            Para mandar cópias à Lixeira: macdoctor trash-copy <cópia>... --keep <cópia que fica>
             """)
         }
         let shared = report.groups.count - useful.count

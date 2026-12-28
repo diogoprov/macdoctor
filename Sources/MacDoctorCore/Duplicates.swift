@@ -161,7 +161,7 @@ public enum Duplicates {
 
     /// Identificador do conteúdo no APFS: igual entre clones puros (`cp -c`, ou duplicar no
     /// Finder). `nil` se o volume não informa. Ver `ATTR_CMNEXT_CLONEID` em `man getattrlist`.
-    static func cloneID(_ path: String) -> UInt64? {
+    public static func cloneID(_ path: String) -> UInt64? {
         var request = attrlist()
         request.bitmapcount = UInt16(ATTR_BIT_MAP_COUNT)
         request.commonattr = attrgroup_t(ATTR_CMN_RETURNED_ATTRS)

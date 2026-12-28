@@ -12,6 +12,7 @@ swift run macdoctor diagnose --json
 swift run macdoctor trash user-caches  # simula mandar para a Lixeira; --apply executa, com confirmação
 swift run macdoctor cold ~/Documents --days 365 --min-size 1GB   # arquivos grandes sem uso
 swift run macdoctor dupes ~/Documents --min-size 10MB   # arquivos com conteúdo idêntico
+swift run macdoctor trash-copy ~/Downloads/a.pdf --keep ~/Documents/a.pdf   # simula; --apply manda a cópia para a Lixeira
 swift run macdoctor archive ~/Movies/aula.mov --to /Volumes/NAS/arquivo   # simula; --apply arquiva
 swift run macdoctor restore        # lista o que foi arquivado; com um item e --apply, traz de volta
 swift run macdoctor startup        # o que apps instalaram para rodar sozinho, e quem assinou
@@ -36,7 +37,7 @@ swift run macdoctor volumes        # discos internos, externos e de rede
 
 **Antes de arquivar num NAS:** use uma pasta só para isso. Um serviço do NAS com acesso a ela (um assistente de IA, por exemplo) pode ler, alterar ou apagar os arquivos; deixe-o sem acesso. O `restore` percebe alterações pelo SHA-256, mas não as desfaz. Arquivar não é backup: depois de esvaziar a Lixeira, a cópia no NAS é a única. O `archive` ainda não foi testado num NAS real por SMB. Se o processo for encerrado à força, pode sobrar no destino um arquivo `.macdoctor-parcial-…`, que pode ser apagado.
 
-Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `cold`, `dupes`, `trash`, `archive`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
+Para não medir certas pastas (por exemplo, dados de pesquisa), liste-as em `~/.config/macdoctor/exclusions.txt`, uma por linha (`#` comenta, `~/` vale a pasta pessoal). `scan`, `tree`, `cold`, `dupes`, `trash`, `trash-copy`, `archive`, `diagnose` e `leftovers` pulam essas pastas e avisam quantas pularam; pedir a própria pasta excluída a mede normalmente. `system` não usa a lista.
 
 ```
 # ~/.config/macdoctor/exclusions.txt
