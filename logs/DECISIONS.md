@@ -216,3 +216,10 @@
 - **Diagnóstico:** `Good` = boa; `Fair`, `Poor`, `Check Battery` e `Permanent Battery Failure` (valores de `IOPSKeys.h`) = verificar; outro valor = não dá para saber. "Gasta" abaixo de 80% da capacidade, com base no que a Apple diz que a bateria retém no limite de ciclos.
 - **Mac sem bateria** é informado como tal; saída ilegível é erro, não "sem bateria".
 - **Não verificado:** só `Good` foi visto num Mac real; os outros valores e o Mac sem bateria foram testados com saída simulada.
+
+## 2026-12-27 22:58 America/Campo_Grande — M5: `macdoctor cpu`
+- **Fonte:** diferença entre duas leituras do tempo de CPU acumulado (`ps -Axo time`), com 3 s de intervalo. Cobre todos os usuários sem senha, ao contrário do `proc_pid_rusage` usado em `memory`. O `%cpu` do `ps` foi rejeitado: é uma média de até um minuto (`man ps`).
+- **Total do Mac:** contadores de `host_statistics` (`HOST_CPU_LOAD_INFO`).
+- **Unidade:** 100% = um núcleo inteiro; processos do mesmo app são somados.
+- **Limites:** o `ps` não lista o `kernel_task`, e quem termina durante a medição não aparece. A saída avisa que é um retrato de poucos segundos e não classifica nenhum programa como problema.
+- **Verificação:** com uma carga que mediu o próprio uso (98,1% de um núcleo), quatro medições deram de 96,5% a 99,0%. A soma dos programas mais o `kernel_task` ficou de 1 a 2% abaixo do total do Mac. O total bate com o do `top`, mas o valor por processo do `top` ficou cerca de 17% abaixo da carga conhecida; por isso ele não serve de referência aqui.

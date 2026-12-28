@@ -24,6 +24,7 @@ USO:
                                                    (sem item: lista o que foi arquivado)
   macdoctor startup [--json]                       (o que apps instalaram para rodar sozinho)
   macdoctor memory [--json]                        (falta de memória, swap e quem mais usa)
+  macdoctor cpu [--json]                           (quem está usando o processador; mede por 3 s)
   macdoctor disks [--json]                         (saúde do SSD e de outros discos)
   macdoctor battery [--json]                       (saúde da bateria)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
@@ -532,6 +533,32 @@ case "battery":
 
     O limite de ciclos depende do modelo (1000 nos MacBooks recentes); a tabela da Apple está em
     https://support.apple.com/102888
+    """)
+
+case "cpu":
+    guard args.count == 1 else { fail(usage) }
+    if stderrIsTerminal { writeErr("Medindo por 3 segundos…\n") }
+    let report: CPUReport
+    do {
+        report = try CPU.run()
+    } catch {
+        fail("Erro ao medir o uso da CPU: \(error)")
+    }
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    let percent = { (value: Double) in String(format: "%.0f%%", value) }
+    print("Processador em uso: \(report.busyPercent.map(percent) ?? "não informado") (\(report.cores) núcleos)")
+    let shown = report.programs.filter { $0.percentOfOneCore >= 1 }.prefix(10)
+    print(shown.isEmpty ? "\nNenhum programa usou CPU de forma relevante." : "\nQuem mais usa (100% = um núcleo inteiro):")
+    for p in shown {
+        print("  \(percent(p.percentOfOneCore))  \(p.name)" + (p.processes > 1 ? "  (\(p.processes) processos)" : ""))
+    }
+    print("""
+
+    É um retrato de poucos segundos. Uso alto só é problema se continuar sem você estar rodando
+    nada pesado; meça de novo mais tarde antes de concluir.
     """)
 
 case "leftovers":
