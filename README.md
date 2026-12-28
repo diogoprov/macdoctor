@@ -17,6 +17,7 @@ swift run macdoctor restore        # lista o que foi arquivado; com um item e --
 swift run macdoctor startup        # o que apps instalaram para rodar sozinho, e quem assinou
 swift run macdoctor memory         # se está faltando memória, swap e quem mais usa
 swift run macdoctor disks          # saúde do SSD e de outros discos (SMART)
+swift run macdoctor battery        # saúde da bateria, capacidade máxima e ciclos
 swift run macdoctor leftovers      # pastas de Application Support sem app instalado (só indício)
 swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches

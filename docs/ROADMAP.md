@@ -78,7 +78,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [x] LaunchAgents e LaunchDaemons: `macdoctor startup` (os itens que os apps registram direto no macOS, por `SMAppService`, ficam de fora: não há forma documentada de listá-los)
 - [x] Pressão de memória e swap: `macdoctor memory`
 - [x] Status do SSD (`diskutil info`): `macdoctor disks`
-- [ ] Saúde da bateria (IOKit)
+- [x] Saúde da bateria: `macdoctor battery` (pelo `system_profiler`; ver `logs/DECISIONS.md`)
 - [ ] Processos que mais consomem CPU (os que mais usam memória já estão em `macdoctor memory`)
 - [ ] Saída `--json` para cada diagnóstico e relatório único `macdoctor report`
 
