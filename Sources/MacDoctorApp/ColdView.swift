@@ -54,7 +54,9 @@ final class ColdModel: ObservableObject {
             // Interrompida, a busca seria parcial: a tela fica como estava.
             if progress.isCancelled { return }
             switch result {
-            case .loaded(let found): measurement = found
+            case .loaded(let found):
+                measurement = found
+                announce("Busca concluída")
             case .failed(let message): error = message
             case .loading: break
             }
@@ -102,7 +104,7 @@ struct ColdView: View {
 
     private func list(_ report: ColdReport, in measurement: ColdModel.Measurement) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(fileSize(report.bytes)) em \(report.files.count == 1 ? "1 item" : "\(report.files.count.formatted()) itens")").font(.title2.bold())
+            Text("\(fileSize(report.bytes)) em \(report.files.count == 1 ? "1 item" : "\(report.files.count.formatted()) itens")").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text(folderName(measurement.path))
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             HStack(spacing: 16) {
@@ -150,6 +152,7 @@ private struct ColdRow: View {
                 Text(file.dateSource == .lastUsed ? "Último uso em \(date)" : "Modificado em \(date); sem registro de uso depois disso")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            .accessibilityElement(children: .combine)
             Spacer()
             Button("Mostrar no Finder") { showInFinder(file.path) }
                 .accessibilityLabel("Mostrar \(url.lastPathComponent) no Finder")

@@ -60,3 +60,6 @@
 
 ## 2026-12-28 13:01 America/Campo_Grande — duplicados no app
 - Novo `Sources/MacDoctorApp/DuplicatesView.swift`; `DuplicateReport.narrowed` no motor.
+
+## 2026-12-28 13:21 America/Campo_Grande — boas-vindas e acessibilidade no app
+- Novo `Sources/MacDoctorApp/Welcome.swift` (boas-vindas, `Caution`, `announce`).

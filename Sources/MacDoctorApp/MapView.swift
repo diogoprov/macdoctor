@@ -54,7 +54,9 @@ final class MapModel: ObservableObject {
             // Interrompida, a medição seria parcial: a tela fica como estava.
             if progress.isCancelled { return }
             switch result {
-            case .loaded(let node): trail = kept + [node]
+            case .loaded(let node):
+                trail = kept + [node]
+                announce("Medição concluída")
             case .failed(let message): error = message
             case .loading: break
             }
@@ -79,6 +81,8 @@ struct MapView: View {
                     } else {
                         HStack(spacing: 12) {
                             TreemapView(node: node, open: model.open)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityLabel("Mapa. A lista ao lado tem os mesmos itens.")
                             ChildrenList(node: node, open: model.open).frame(width: 270)
                         }
                     }
@@ -131,7 +135,7 @@ struct MapView: View {
 
     @ViewBuilder private func header(_ node: TreeNode) -> some View {
         HStack {
-            Text("\(fileSize(node.bytes)) em \(node.fileCount.formatted()) arquivos").font(.title2.bold())
+            Text("\(fileSize(node.bytes)) em \(node.fileCount.formatted()) arquivos").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Spacer()
             if let path = node.path { Button("Mostrar no Finder") { showInFinder(path) } }
         }
@@ -214,7 +218,7 @@ private struct TreemapView: View {
         switch tile.kind {
         case .folder(let folder):
             Button { open(folder) } label: {
-                label(folder.name, tile, size, color: .teal.opacity(0.22 + 0.4 * Double(tile.bytes) / Double(largest)))
+                label(folder.name, tile, size, color: .teal.opacity(0.2 + 0.25 * Double(tile.bytes) / Double(largest)))
             }
             .buttonStyle(.plain)
             .contextMenu { if let path = folder.path { Button("Mostrar no Finder") { showInFinder(path) } } }
@@ -229,7 +233,7 @@ private struct TreemapView: View {
                 if size.width > 58, size.height > 38 {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name).font(.callout.weight(.medium)).lineLimit(size.height > 70 ? 2 : 1).truncationMode(.middle)
-                        Text(fileSize(tile.bytes)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(fileSize(tile.bytes)).font(.caption).lineLimit(1)
                     }
                     .padding(6)
                 }
