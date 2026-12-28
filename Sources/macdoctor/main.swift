@@ -23,6 +23,7 @@ USO:
   macdoctor restore [<caminho original ou id>] [--apply] [--manifest arquivo] [--json]
                                                    (sem item: lista o que foi arquivado)
   macdoctor startup [--json]                       (o que apps instalaram para rodar sozinho)
+  macdoctor memory [--json]                        (falta de memória, swap e quem mais usa)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
@@ -415,6 +416,50 @@ case "startup":
     """)
     if !report.inactive.isEmpty { print("\(report.inactive.count) arquivos sem programa definido foram ignorados; --json lista quais.") }
     for path in report.unreadable { print("Aviso: não pôde ser lido: \(path)") }
+
+case "memory":
+    guard args.count == 1 else { fail(usage) }
+    let report = Memory.run()
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    let size = { (bytes: Int64) in ByteCountFormatter.string(fromByteCount: bytes, countStyle: .memory) }
+    switch report.pressure {
+    case .normal: print("Não está faltando memória (pressão normal).")
+    case .warning: print("A MEMÓRIA ESTÁ APERTADA. Fechar os programas que mais usam deve ajudar.")
+    case .critical: print("FALTA MEMÓRIA. Salve o que está aberto e feche os programas que mais usam.")
+    case nil: print("O macOS não informou a pressão de memória.")
+    }
+    print("\nMemória do Mac: \(size(report.physical))")
+    if let u = report.usage {
+        print("""
+          Em uso: \(size(u.used)) (programas \(size(u.apps)); reservada \(size(u.wired)); comprimida \(size(u.compressed)))
+          Arquivos em cache: \(size(u.cached)) (o macOS libera quando precisa)
+        """)
+    } else {
+        print("  O macOS não informou o uso.")
+    }
+    if let swap = report.swap {
+        print("Swap (memória guardada no disco): \(size(swap.used)) em uso")
+        if swap.used > 0, report.pressure == .normal {
+            print("  Pode ser de um aperto que já passou. Com a pressão normal, não é preciso fazer nada.")
+        }
+    } else {
+        print("O macOS não informou o swap.")
+    }
+    print("\nQuem mais usa:")
+    for p in report.programs.prefix(10) {
+        print("  \(size(p.bytes))  \(p.name)" + (p.processes > 1 ? "  (\(p.processes) processos)" : ""))
+    }
+    print("""
+
+    Os valores incluem memória comprimida e no swap. Páginas abertas no Safari aparecem como
+    com.apple.WebKit.WebContent, junto com as de outros apps que mostram páginas.
+    """)
+    if report.unmeasuredProcesses > 0 {
+        print("\(report.unmeasuredProcesses) processos do sistema ou de outros usuários não puderam ser medidos sem senha de administrador.")
+    }
 
 case "leftovers":
     let exclusions = loadExclusions()

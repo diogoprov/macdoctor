@@ -27,3 +27,6 @@
 
 ## 2026-12-27 15:53 America/Campo_Grande — itens que iniciam sozinhos
 - Novo `Sources/MacDoctorCore/Startup.swift`; comando `startup`; testes em `Tests/MacDoctorCoreTests/StartupTests.swift`.
+
+## 2026-12-27 21:37 America/Campo_Grande — memória e swap
+- Novo `Sources/MacDoctorCore/Memory.swift`; comando `memory`; testes em `Tests/MacDoctorCoreTests/MemoryTests.swift`.

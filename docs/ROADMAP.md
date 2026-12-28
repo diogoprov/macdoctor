@@ -76,10 +76,10 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 ## M5 — Diagnóstico do sistema
 
 - [x] LaunchAgents e LaunchDaemons: `macdoctor startup` (os itens que os apps registram direto no macOS, por `SMAppService`, ficam de fora: não há forma documentada de listá-los)
-- [ ] Pressão de memória e swap
+- [x] Pressão de memória e swap: `macdoctor memory`
 - [ ] Status do SSD (`diskutil info`)
 - [ ] Saúde da bateria (IOKit)
-- [ ] Processos que mais consomem CPU e memória
+- [ ] Processos que mais consomem CPU (os que mais usam memória já estão em `macdoctor memory`)
 - [ ] Saída `--json` para cada diagnóstico e relatório único `macdoctor report`
 
 **Pronto quando:** cada diagnóstico tem teste com saída simulada (parsing) e tem comportamento definido quando o comando ou a permissão não está disponível.
