@@ -1,0 +1,31 @@
+name: Regra nova ou corrigida
+description: Uma pasta que o MacDoctor deveria apontar, ou apontar de outro jeito
+labels: [enhancement]
+body:
+  - type: input
+    id: caminho
+    attributes:
+      label: Caminho da pasta
+      placeholder: ~/Library/Caches/exemplo
+    validations:
+      required: true
+  - type: textarea
+    id: conteudo
+    attributes:
+      label: O que há nela, e o que acontece se for apagada
+    validations:
+      required: true
+  - type: textarea
+    id: fonte
+    attributes:
+      label: Como você verificou
+      description: Link da documentação oficial (Apple ou da própria ferramenta), ou o comando que você usou para medir. Se não verificou, diga.
+    validations:
+      required: true
+  - type: checkboxes
+    id: origem
+    attributes:
+      label: Origem
+      options:
+        - label: Não tirei esta informação do código nem das listas de um app comercial de limpeza.
+          required: true

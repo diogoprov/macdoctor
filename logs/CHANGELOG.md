@@ -69,3 +69,6 @@
 
 ## 2026-12-28 14:00 America/Campo_Grande — app: revisar duplicados
 - Novo `Sources/MacDoctorApp/CopyReviewView.swift`. `CopyPlan.selecting` e `DuplicateReport.removing` no motor e nas ações.
+
+## 2026-12-28 14:42 America/Campo_Grande — documentos para a comunidade
+- Novos `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `.github/ISSUE_TEMPLATE/` e `.github/pull_request_template.md`.
