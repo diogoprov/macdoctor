@@ -30,3 +30,6 @@
 
 ## 2026-12-27 21:37 America/Campo_Grande — memória e swap
 - Novo `Sources/MacDoctorCore/Memory.swift`; comando `memory`; testes em `Tests/MacDoctorCoreTests/MemoryTests.swift`.
+
+## 2026-12-27 22:12 America/Campo_Grande — saúde dos discos
+- Novo `Sources/MacDoctorCore/Disks.swift`; comando `disks`; testes em `Tests/MacDoctorCoreTests/DisksTests.swift`.
