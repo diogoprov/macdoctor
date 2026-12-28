@@ -42,3 +42,6 @@
 
 ## 2026-12-28 08:39 America/Campo_Grande — app (M6)
 - Novo alvo `MacDoctorApp` em `Sources/MacDoctorApp/`; novo `scripts/build-app.sh`; `dist/` no `.gitignore`.
+
+## 2026-12-28 09:07 America/Campo_Grande — relatório único
+- Novo `Sources/MacDoctorCore/Report.swift`; comando `report`; testes em `Tests/MacDoctorCoreTests/ReportTests.swift`.

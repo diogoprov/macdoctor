@@ -80,7 +80,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [x] Status do SSD (`diskutil info`): `macdoctor disks`
 - [x] Saúde da bateria: `macdoctor battery` (pelo `system_profiler`; ver `logs/DECISIONS.md`)
 - [x] Processos que mais consomem CPU: `macdoctor cpu` (os que mais usam memória estão em `macdoctor memory`)
-- [ ] Saída `--json` para cada diagnóstico e relatório único `macdoctor report`
+- [x] Saída `--json` para cada diagnóstico e relatório único `macdoctor report` (resumo sem caminhos nem nomes de arquivos; `system` fica de fora por ser demorado)
 
 **Pronto quando:** cada diagnóstico tem teste com saída simulada (parsing) e tem comportamento definido quando o comando ou a permissão não está disponível.
 

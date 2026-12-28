@@ -6,6 +6,7 @@ let usage = """
 macdoctor — diagnóstico de disco do Mac
 
 USO:
+  macdoctor report [--json]                        (resumo de tudo, sem caminhos nem nomes de arquivos)
   macdoctor diagnose [--rules arquivo.json] [--json]
   macdoctor leftovers [--json]                     (possíveis sobras de apps removidos)
   macdoctor trash <id-da-regra> [--apply] [--rules arquivo.json] [--json]
@@ -32,7 +33,7 @@ USO:
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
 
 scan e tree não entram em outro volume montado dentro do caminho (como du -x).
-scan, tree, cold, dupes, trash, archive, diagnose e leftovers pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
+scan, tree, cold, dupes, trash, archive, diagnose, leftovers e report pulam as pastas listadas em ~/.config/macdoctor/exclusions.txt
 (um caminho por linha; # comenta). system não usa a lista.
 
 Ctrl-C interrompe a medição e mostra os totais parciais.
@@ -368,6 +369,91 @@ case "restore":
         fail((error as? ArchiveError)?.message ?? error.localizedDescription)
     }
     if interrupted { exit(130) }
+
+case "report":
+    guard args.count == 1 else { fail(usage) }
+    let report = Report.run(excluding: loadExclusions()) { section in
+        if stderrIsTerminal { writeErr("\r\u{1B}[Kmedindo \(section.rawValue)…") }
+    }
+    if stderrIsTerminal { writeErr("\r\u{1B}[K") }
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    let memorySize = { (bytes: Int64) in ByteCountFormatter.string(fromByteCount: bytes, countStyle: .memory) }
+    func line(_ section: SummaryReport.Section, _ title: String, _ text: String?) {
+        let label = title.padding(toLength: 17, withPad: " ", startingAt: 0)
+        print("\(report.attention.contains(section) ? "!" : " ") \(label) \(text ?? "não foi possível medir; veja `macdoctor \(section.rawValue)`")")
+    }
+    print("Resumo do Mac (macOS \(report.macOSVersion))")
+    print(report.attention.isEmpty
+        ? "Nenhum sinal de problema em memória, discos ou bateria, no que pôde ser medido.\n"
+        : "PRECISA DE ATENÇÃO: veja as linhas com \"!\".\n")
+    line(.space, "Disco", report.space.map {
+        "\(bytesString($0.availableBytes)) livres de \(bytesString($0.totalBytes)); o macOS pode liberar mais \(bytesString($0.purgeableBytes))"
+    })
+    line(.memory, "Memória", report.memory.map { m in
+        let pressure: String
+        switch m.pressure {
+        case .normal: pressure = "não está faltando"
+        case .warning: pressure = "apertada"
+        case .critical: pressure = "falta memória"
+        case nil: pressure = "pressão não informada"
+        }
+        return "\(pressure); em uso \(m.usedBytes.map(memorySize) ?? "não informado") de \(memorySize(m.physicalBytes)); swap \(m.swapUsedBytes.map(memorySize) ?? "não informado")"
+    })
+    line(.cpu, "Processador", report.cpu.map {
+        "\($0.busyPercent.map { String(format: "%.0f%% em uso", $0) } ?? "uso não informado") (\($0.cores) núcleos)"
+    })
+    line(.disks, "Saúde dos discos", report.disks.map { r in
+        var parts = r.disks.map { d -> String in
+            let state: String
+            switch d.condition {
+            case .ok: state = "sem sinal de problema"
+            case .attention: state = "sinal de desgaste ou erro, confira o backup"
+            case .failing: state = "FALHANDO, faça backup agora"
+            case .unknown: state = "não informa a própria saúde"
+            }
+            return "\(d.isInternal.map { $0 ? "interno" : "externo" } ?? "disco"): \(state)"
+        }
+        if r.unreadable > 0 { parts.append("não lidos: \(r.unreadable)") }
+        return parts.isEmpty ? "nenhum disco pôde ser lido" : parts.joined(separator: "; ")
+    })
+    line(.battery, "Bateria", report.battery.map { b in
+        guard b.isPresent, let condition = b.condition else { return "este Mac não tem bateria" }
+        let state: String
+        switch condition {
+        case .ok: state = "boa"
+        case .worn: state = "gasta"
+        case .service: state = "o macOS recomenda verificar"
+        case .unknown: state = "saúde não informada"
+        }
+        return "\(state); capacidade \(b.maximumCapacityPercent.map { "\($0)%" } ?? "não informada"); ciclos: \(b.cycleCount.map(String.init) ?? "não informados")"
+    })
+    line(.startup, "Início automático", report.startup.map {
+        "\($0.items) itens; iniciam sozinhos: \($0.startAutomatically); quebrados: \($0.missing); sem assinatura reconhecida: \($0.unrecognizedSignature)"
+            + ($0.unreadable > 0 ? "; não lidos: \($0.unreadable)" : "")
+    })
+    line(.leftovers, "Sobras de apps", report.leftovers.map {
+        "\($0.folders) possíveis sobras, \(bytesString($0.bytes))" + ($0.sizeUnknown > 0 ? "; sem permissão para medir: \($0.sizeUnknown)" : "")
+    })
+    line(.cleanup, "Pastas analisadas", report.cleanup.map { "\(bytesString($0.totalBytes)) (não é tudo que dá para liberar)" })
+    for item in report.cleanup?.items ?? [] where item.insideRuleID == nil {
+        // Zero sem acesso não é "vazia": o tamanho é desconhecido.
+        let size = item.isPartial && item.bytes == 0 ? "?" : bytesString(item.bytes)
+        let note = !item.isPartial ? "" : item.bytes == 0 ? " (sem permissão para medir)" : " (lida só em parte)"
+        print("    \(size.padding(toLength: 10, withPad: " ", startingAt: 0)) \(item.title)\(note)")
+    }
+    if report.cleanup?.items.contains(where: \.isPartial) == true || (report.leftovers?.sizeUnknown ?? 0) > 0 {
+        print("\nAviso: nem tudo pôde ser lido. Conceda Acesso Total ao Disco ao Terminal e rode de novo.")
+    }
+    print("""
+
+    Este resumo não tem caminhos nem nomes de arquivos ou programas, só os títulos das regras (que
+    citam ferramentas, como Docker). Detalhes: `macdoctor` seguido de space, memory, cpu, disks,
+    battery, startup, leftovers ou diagnose. "Dados do Sistema" fica de
+    fora por ser demorado: `macdoctor system`.
+    """)
 
 case "startup":
     guard args.count == 1 else { fail(usage) }
