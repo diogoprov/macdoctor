@@ -75,7 +75,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 
 ## M5 — Diagnóstico do sistema
 
-- [ ] Itens de login e LaunchAgents/Daemons
+- [x] LaunchAgents e LaunchDaemons: `macdoctor startup` (os itens que os apps registram direto no macOS, por `SMAppService`, ficam de fora: não há forma documentada de listá-los)
 - [ ] Pressão de memória e swap
 - [ ] Status do SSD (`diskutil info`)
 - [ ] Saúde da bateria (IOKit)

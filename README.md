@@ -14,6 +14,7 @@ swift run macdoctor cold ~/Documents --days 365 --min-size 1GB   # arquivos gran
 swift run macdoctor dupes ~/Documents --min-size 10MB   # arquivos com conteúdo idêntico
 swift run macdoctor archive ~/Movies/aula.mov --to /Volumes/NAS/arquivo   # simula; --apply arquiva
 swift run macdoctor restore        # lista o que foi arquivado; com um item e --apply, traz de volta
+swift run macdoctor startup        # o que apps instalaram para rodar sozinho, e quem assinou
 swift run macdoctor leftovers      # pastas de Application Support sem app instalado (só indício)
 swift run macdoctor rules validate   # confere rules.json (ou um arquivo seu)
 swift run macdoctor scan ~/Library/Caches

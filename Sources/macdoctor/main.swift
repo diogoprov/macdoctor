@@ -22,6 +22,7 @@ USO:
                                                     o original para a Lixeira)
   macdoctor restore [<caminho original ou id>] [--apply] [--manifest arquivo] [--json]
                                                    (sem item: lista o que foi arquivado)
+  macdoctor startup [--json]                       (o que apps instalaram para rodar sozinho)
   macdoctor space [caminho] [--json]               (volume de inicialização por padrão)
   macdoctor system [--json]                        ("Dados do Sistema"; leva alguns segundos)
   macdoctor volumes [--json]                       (discos internos, externos e de rede)
@@ -363,6 +364,57 @@ case "restore":
         fail((error as? ArchiveError)?.message ?? error.localizedDescription)
     }
     if interrupted { exit(130) }
+
+case "startup":
+    guard args.count == 1 else { fail(usage) }
+    let report = Startup.run()
+    if wantsJSON {
+        printJSON(report)
+        break
+    }
+    let titles: [(StartupItem.Kind, String)] = [
+        (.userAgent, "Só para o seu usuário (~/Library/LaunchAgents)"),
+        (.sharedAgent, "Para todos os usuários (/Library/LaunchAgents)"),
+        (.daemon, "Do sistema, em geral com acesso total (/Library/LaunchDaemons)"),
+    ]
+    for (kind, title) in titles {
+        let items = report.items.filter { $0.kind == kind }
+        guard !items.isEmpty else { continue }
+        print("\(title)")
+        for i in items {
+            var notes: [String] = []
+            if i.running == true { notes.append("rodando agora") }
+            notes.append(i.startsAutomatically ? "inicia sozinho" : "em horários ou sob demanda")
+            switch i.signature {
+            case .apple: notes.append("Apple")
+            case .developer: notes.append(i.developer ?? "desenvolvedor sem nome")
+            case .unidentified: notes.append("ASSINATURA NÃO RECONHECIDA")
+            case .unsigned: notes.append("SEM ASSINATURA")
+            case nil: break
+            }
+            if i.missing != nil { notes = ["NÃO EXISTE MAIS"] }
+            print("  \(i.label)  [\(notes.joined(separator: "; "))]\n      \(i.missing ?? i.target)")
+        }
+        print("")
+    }
+    let missing = report.items.filter { $0.missing != nil }.count
+    let unknown = report.items.filter { $0.signature == .unsigned || $0.signature == .unidentified }.count
+    print("Total: \(report.items.count) itens; \(missing) apontam para algo que não existe mais; \(unknown) sem assinatura reconhecida")
+    if missing > 0 {
+        print("Os que não existem mais costumam ser restos de apps removidos: não rodam, mas o arquivo ficou.")
+    }
+    if unknown > 0 {
+        print("""
+        Sem assinatura reconhecida não quer dizer malicioso (ferramentas livres e apps antigos são
+        assim), mas confira os que você não reconhece, sobretudo os que iniciam sozinhos.
+        """)
+    }
+    print("""
+    Esta lista não inclui os itens que os apps registram direto no macOS. Para ver todos e desativar:
+    Ajustes do Sistema > Geral > Itens de Início e Extensões.
+    """)
+    if !report.inactive.isEmpty { print("\(report.inactive.count) arquivos sem programa definido foram ignorados; --json lista quais.") }
+    for path in report.unreadable { print("Aviso: não pôde ser lido: \(path)") }
 
 case "leftovers":
     let exclusions = loadExclusions()

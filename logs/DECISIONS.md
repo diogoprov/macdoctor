@@ -183,3 +183,12 @@
 - **Detecção:** `FileManager.isUbiquitousItem(at:)`. Conferido num Mac com Documents no iCloud: verdadeiro também em subpastas, falso fora delas.
 - **Outros serviços** (Dropbox, OneDrive, Google Drive, Box) em `~/Library/CloudStorage` já são recusados, por ficarem em `~/Library`. Uma pasta sincronizada por outro meio fora dali não é detectada.
 - **Serviços no NAS:** o cuidado de deixar o OpenClaw sem acesso à pasta de arquivo já está no README; item do roadmap concluído.
+
+## 2026-12-27 15:53 America/Campo_Grande — M5: `macdoctor startup`
+- **Fonte:** arquivos de `~/Library/LaunchAgents`, `/Library/LaunchAgents` e `/Library/LaunchDaemons`, com as chaves descritas em `man launchd.plist`.
+- **`sfltool dumpbtm` rejeitado:** lista também os itens registrados por `SMAppService`, mas a opção não está em `man sfltool` e o formato pode mudar. Serviu só de referência. A saída diz que esses itens faltam e aponta para os Ajustes do Sistema.
+- **`launchctl print` rejeitado:** o próprio manual diz que a saída não é uma interface estável. "Rodando agora" vem dos caminhos dos processos (`proc_pidpath`), então indica que o programa está em execução, não que foi o item que o abriu.
+- **`open`, `zsh`, `java` etc.:** o que conta é o primeiro caminho que recebem; sem caminho, a assinatura não é mostrada, porque seria a do `open`.
+- **Assinatura:** confere o certificado (Security framework), não cada arquivo do app. Item sem assinatura reconhecida é destacado, com o aviso de que isso não significa que seja malicioso. O comando não classifica nada como malware.
+- **Só mostra:** não desativa nem remove.
+- **Verificação:** num Mac com 58 itens, assinatura e existência iguais às do `codesign` e do disco em todos; nenhum arquivo existente listado pelo `sfltool` ficou de fora.
