@@ -232,3 +232,12 @@
 - **Montagem por script, sem projeto do Xcode:** `scripts/build-app.sh`, com assinatura avulsa e sem notarização (M7).
 - **Verificação:** envio à Lixeira feito pela tela com pasta pessoal falsa num disco de teste: o cache foi para a Lixeira daquele disco, o do pip ficou no lugar e o registro foi gravado lá. Com a pasta real, só leitura: total igual ao do `diagnose`.
 - **Não verificado:** macOS 13 a 26, modo claro, VoiceOver e uso com Acesso Total ao Disco concedido ao app.
+
+## 2026-12-28 09:07 America/Campo_Grande — M5: `macdoctor report`
+- **Resumo, não cópia das saídas:** só categorias, tamanhos e contagens. Sem caminhos nem nomes de arquivos, programas em execução, discos ou desenvolvedores, para poder ser compartilhado e servir ao M5b. Um teste marca todos esses campos e confere que nada vaza no JSON.
+- **O que ainda revela:** os títulos das regras citam ferramentas (ex.: Docker, renv). A saída avisa.
+- **"Precisa de atenção"** só para memória, discos e bateria, com os critérios que cada comando já tinha. Espaço livre, sobras e itens de início não têm critério verificado e aparecem só como números. "Não dá para saber" não conta como problema.
+- **Falha de uma seção não impede as outras:** ela fica em `unavailable`, sem a mensagem de erro, que poderia conter caminhos.
+- **`system` fica de fora:** levou 29 s neste Mac; o relatório inteiro levou 7 s.
+- **CPU medida primeiro,** para a varredura do próprio MacDoctor não aparecer no uso.
+- **Verificação:** totais iguais aos de `diagnose`, `leftovers`, `startup` e `battery` rodados em seguida.
