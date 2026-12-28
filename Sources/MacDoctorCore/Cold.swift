@@ -24,6 +24,13 @@ public struct ColdReport: Codable, Sendable, Equatable {
     public let bytes: Int64
     public let unreadable: Int
     public let excluded: Int
+
+    /// O mesmo que medir de novo com limites mais altos, sem reler o disco. `now` é o da medição.
+    public func narrowed(days: Int, minBytes: Int64, now: Date) -> ColdReport {
+        let cutoff = Cold.cutoff(days: days, now: now)
+        let kept = files.filter { $0.bytes >= minBytes && $0.lastActivity <= cutoff }
+        return ColdReport(files: kept, bytes: kept.reduce(0) { $0 + $1.bytes }, unreadable: unreadable, excluded: excluded)
+    }
 }
 
 /// Arquivos grandes e frios, candidatos a ir para o NAS (M4). Somente leitura.
@@ -42,7 +49,7 @@ public enum Cold {
         lastUsed: (URL) -> Date? = spotlightLastUsed
     ) -> ColdReport {
         let keys = Set(Scanner.fileKeys + [.isPackageKey, .contentModificationDateKey])
-        let cutoff = now.addingTimeInterval(-Double(days) * 86_400)
+        let cutoff = cutoff(days: days, now: now)
         let volume = Scanner.volumeID(of: root)
         let seen = LinkSet()
         var files: [ColdFile] = []
@@ -106,6 +113,10 @@ public enum Cold {
         return ColdReport(
             files: files, bytes: files.reduce(0) { $0 + $1.bytes },
             unreadable: unreadable, excluded: excluded)
+    }
+
+    static func cutoff(days: Int, now: Date) -> Date {
+        now.addingTimeInterval(-Double(days) * 86_400)
     }
 
     /// `kMDItemLastUsedDate`, ou `nil` se o Spotlight não tem registro de abertura.

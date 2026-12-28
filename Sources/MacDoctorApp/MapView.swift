@@ -19,11 +19,7 @@ final class MapModel: ObservableObject {
     }
 
     func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.prompt = "Medir"
-        if panel.runModal() == .OK, let url = panel.url { show(url.path, keeping: []) }
+        if let path = askForFolder() { show(path, keeping: []) }
     }
 
     func remeasure() {
@@ -52,11 +48,7 @@ final class MapModel: ObservableObject {
         error = nil
         Task {
             let result = await measure { () -> TreeNode in
-                // Uma pasta que é atalho seria medida como vazia.
-                guard let real = realpath(path, nil) else { throw CocoaError(.fileNoSuchFile) }
-                defer { free(real) }
-                return Tree.build(at: URL(fileURLWithPath: String(cString: real)), depth: Self.depth,
-                                  progress: progress, excluding: try .load())
+                try Tree.build(at: realFolder(path), depth: Self.depth, progress: progress, excluding: .load())
             }
             measuring = nil
             // Interrompida, a medição seria parcial: a tela fica como estava.
@@ -126,7 +118,7 @@ struct MapView: View {
             HStack(spacing: 4) {
                 ForEach(Array(model.trail.enumerated()), id: \.offset) { index, node in
                     if index > 0 { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true) }
-                    let name = index == 0 ? rootName(node) : node.name
+                    let name = index == 0 ? folderName(node.path ?? node.name) : node.name
                     if index == model.trail.count - 1 {
                         Text(name).bold()
                     } else {
@@ -135,11 +127,6 @@ struct MapView: View {
                 }
             }
         }
-    }
-
-    private func rootName(_ node: TreeNode) -> String {
-        let short = ((node.path ?? node.name) as NSString).abbreviatingWithTildeInPath
-        return short == "~" ? "Pasta pessoal" : short
     }
 
     @ViewBuilder private func header(_ node: TreeNode) -> some View {
@@ -160,7 +147,28 @@ func showInFinder(_ path: String) {
     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
 }
 
-private struct MeasuringView: View {
+@MainActor
+func askForFolder() -> String? {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.prompt = "Medir"
+    return panel.runModal() == .OK ? panel.url?.path : nil
+}
+
+func folderName(_ path: String) -> String {
+    let short = (path as NSString).abbreviatingWithTildeInPath
+    return short == "~" ? "Pasta pessoal" : short
+}
+
+/// Resolve atalhos: o motor não os segue, e a pasta seria medida como vazia.
+func realFolder(_ path: String) throws -> URL {
+    guard let real = realpath(path, nil) else { throw CocoaError(.fileNoSuchFile) }
+    defer { free(real) }
+    return URL(fileURLWithPath: String(cString: real))
+}
+
+struct MeasuringView: View {
     let path: String
     let progress: ScanProgress
     @State private var isCancelling = false
@@ -168,7 +176,7 @@ private struct MeasuringView: View {
     var body: some View {
         VStack(spacing: 12) {
             ProgressView()
-            Text("Medindo \((path as NSString).abbreviatingWithTildeInPath)").lineLimit(1).truncationMode(.middle)
+            Text("Medindo: \(folderName(path))").lineLimit(1).truncationMode(.middle)
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 Text("\(fileSize(progress.bytes)) em \(progress.fileCount.formatted()) arquivos").monospacedDigit().foregroundStyle(.secondary)
             }

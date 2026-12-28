@@ -11,11 +11,13 @@ struct MacDoctorApp: App {
 }
 
 struct ContentView: View {
-    enum Section: Hashable { case overview, map, cleanup }
+    enum Section: Hashable { case overview, map, cold, leftovers, cleanup }
 
     @State private var section: Section? = .overview
     @StateObject private var overview = OverviewModel()
     @StateObject private var map = MapModel()
+    @StateObject private var cold = ColdModel()
+    @StateObject private var leftovers = LeftoversModel()
     @StateObject private var cleanup = CleanupModel()
 
     var body: some View {
@@ -23,15 +25,24 @@ struct ContentView: View {
             List(selection: $section) {
                 Label("Painel", systemImage: "gauge.with.dots.needle.33percent").tag(Section.overview)
                 Label("Mapa do disco", systemImage: "square.grid.2x2").tag(Section.map)
+                Label("Arquivos frios", systemImage: "snowflake").tag(Section.cold)
+                Label("Sobras de apps", systemImage: "puzzlepiece.extension").tag(Section.leftovers)
                 Label("Limpeza", systemImage: "trash").tag(Section.cleanup)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
         } detail: {
-            switch section {
-            case .map: MapView(model: map)
-            case .cleanup: CleanupView(model: cleanup)
-            default: OverviewView(model: overview)
+            Group {
+                switch section {
+                case .map: MapView(model: map)
+                case .cold: ColdView(model: cold)
+                case .leftovers: LeftoversView(model: leftovers)
+                case .cleanup: CleanupView(model: cleanup)
+                default: OverviewView(model: overview)
+                }
             }
+            // Textos que não encolhem pedem uma altura mínima enorme quando medidos na largura
+            // mínima; sem isto, a janela inteira é empurrada para fora da tela.
+            .frame(minHeight: 0, maxHeight: .infinity)
         }
         .frame(minWidth: 720, minHeight: 460)
     }

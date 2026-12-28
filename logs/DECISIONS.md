@@ -258,3 +258,21 @@
 - **Cancelar** descarta a medição parcial e mantém a tela anterior.
 - **Verificação:** total igual ao de `macdoctor tree` numa pasta de 74 GB; entrada em quatro níveis, volta pela trilha e cancelamento testados na tela.
 - **Não verificado:** a pasta pessoal inteira pelo app, disco externo e de rede, "Escolher pasta", modo claro e VoiceOver.
+
+## 2026-12-28 10:38 America/Campo_Grande — M6: tela de arquivos frios
+- **Uma medição, vários filtros:** a tela mede com os menores limites (90 dias, 100 MB) e os seletores filtram com `ColdReport.narrowed`, no motor. Um teste garante o mesmo resultado de medir de novo.
+- **Só leitura:** só há "Mostrar no Finder". O envio ao NAS fica para depois do teste do `archive` por SMB.
+- **"Último uso", não "aberto":** o macOS também preenche `kMDItemLastUsedDate` em arquivos que ninguém abriu (visto num arquivo criado por script, com data igual à de modificação).
+- **Defeito corrigido, também no mapa (PR #27):** textos com `fixedSize` vertical pediam uma altura mínima maior que a da janela, e o conteúdo era empurrado para fora dela. No mapa, acontecia com o aviso de itens sem permissão. O conteúdo de todas as telas agora aceita a altura da janela.
+- **Verificação:** totais iguais aos de `macdoctor cold` em três combinações de limites; as duas telas conferidas com uma pasta sem permissão.
+- **Não verificado:** a pasta pessoal inteira pelo app, modo claro e VoiceOver.
+
+## 2026-12-28 10:38 America/Campo_Grande — teste da CPU no CI
+- `testRunOnThisMac` media por 0,3 s e falhou uma vez no CI: os contadores do macOS não mudaram entre as leituras. Passou a usar o intervalo padrão, 3 s. A causa na máquina do CI não foi determinada.
+
+## 2026-12-28 10:58 America/Campo_Grande — M6: tela de sobras de apps
+- **Só lista:** o detector dá um indício, com risco sempre `review`, e o comando `leftovers` também não apaga. A tela só tem "Mostrar no Finder".
+- **Mesma ordem da CLI:** primeiro as pastas maiores, com aviso quando há documentos; depois as sem acesso; as de menos de 1 MB e as em dúvida ficam em grupos recolhidos.
+- **Regra no motor:** "pasta pequena" saiu do comando e virou `Leftover.isSmall`, usada pelo app e pela CLI. Pasta com documentos ou sem acesso nunca é pequena (com teste).
+- **Verificação:** saída do comando idêntica à anterior; tela conferida com uma pasta pessoal fictícia que cobre todos os casos.
+- **Não verificado:** a tela com a pasta pessoal real, o clique que abre os grupos, modo claro e VoiceOver.
