@@ -45,3 +45,6 @@
 
 ## 2026-12-28 09:07 America/Campo_Grande — relatório único
 - Novo `Sources/MacDoctorCore/Report.swift`; comando `report`; testes em `Tests/MacDoctorCoreTests/ReportTests.swift`.
+
+## 2026-12-28 09:28 America/Campo_Grande — ícone do app
+- Novo `Resources/AppIcon.icon`; `scripts/build-app.sh` compila e inclui o ícone.

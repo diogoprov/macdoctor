@@ -61,6 +61,7 @@ Mostra o estado do Mac, o que ocupa espaço e manda caches e logs para a Lixeira
 - `Sources/MacDoctorCore/Resources/rules.json`: regras declarativas.
 - `Sources/macdoctor`: CLI.
 - `Sources/MacDoctorApp`: app com janelas (protótipo).
+- `Resources/AppIcon.icon`: ícone do app (abre no Icon Composer, do Xcode).
 - `docs/SOURCES.md`: como cada regra foi verificada (projeto clean-room).
 
 ## Contribuindo com regras

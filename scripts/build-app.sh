@@ -11,6 +11,14 @@ rm -rf dist/MacDoctor.app
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/MacDoctorApp" "$APP/Contents/MacOS/MacDoctor"
 cp -R "$BIN/MacDoctor_MacDoctorCore.bundle" "$APP/Contents/Resources/"
+# O actool só vem no Xcode completo; sem ele, o app é montado com o ícone genérico.
+if xcrun --find actool >/dev/null 2>&1; then
+    xcrun actool Resources/AppIcon.icon --compile "$APP/Contents/Resources" --app-icon AppIcon \
+        --platform macosx --minimum-deployment-target 13.0 \
+        --output-partial-info-plist "$BIN/AppIcon.plist" --errors --warnings >/dev/null
+else
+    echo "Aviso: sem o Xcode completo, o app fica sem o ícone." >&2
+fi
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -19,6 +27,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIdentifier</key><string>io.github.diogoprov.macdoctor</string>
     <key>CFBundleName</key><string>MacDoctor</string>
     <key>CFBundleExecutable</key><string>MacDoctor</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
     <key>CFBundleVersion</key><string>1</string>
