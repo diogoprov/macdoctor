@@ -45,9 +45,11 @@ final class CPUTests: XCTestCase {
     }
 
     func testRunOnThisMac() throws {
-        let report = try CPU.run(seconds: 0.3)
+        // Intervalo padrão, o mesmo que o programa usa: com 0,3 s, os contadores do macOS
+        // às vezes não mudavam entre as duas leituras no CI.
+        let report = try CPU.run()
         XCTAssertGreaterThan(report.cores, 0)
-        XCTAssertGreaterThanOrEqual(report.seconds, 0.3)
+        XCTAssertGreaterThanOrEqual(report.seconds, 3)
         let busy = try XCTUnwrap(report.busyPercent)
         XCTAssertTrue((0...100).contains(busy))
     }
