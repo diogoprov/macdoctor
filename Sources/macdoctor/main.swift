@@ -655,8 +655,8 @@ case "leftovers":
     let report: LeftoverReport
     do {
         report = try outcome.get()
-    } catch Leftovers.LeftoverError.noAppsFound {
-        fail("Nenhum app instalado foi encontrado; sem eles não dá para dizer o que é sobra.")
+    } catch let error as Leftovers.LeftoverError {
+        fail("\(error)")
     } catch {
         fail("Não foi possível ler ~/Library/Application Support: \(error.localizedDescription)")
     }
@@ -664,7 +664,7 @@ case "leftovers":
         printJSON(report)
     } else {
         // Pastas pequenas só em nomes; sem acesso não é "pequena", o tamanho é desconhecido.
-        let small = report.leftovers.filter { !$0.sizeUnknown && $0.bytes < 1_000_000 && $0.documentCount == 0 }
+        let small = report.leftovers.filter(\.isSmall)
         let unknown = report.leftovers.filter(\.sizeUnknown)
         for l in report.leftovers where !small.contains(l) && !l.sizeUnknown {
             let mark = l.unreadable > 0 ? "  [\(l.unreadable) ilegíveis]" : ""

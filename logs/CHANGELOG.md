@@ -54,3 +54,6 @@
 
 ## 2026-12-28 10:38 America/Campo_Grande — arquivos frios no app
 - Novo `Sources/MacDoctorApp/ColdView.swift`; `ColdReport.narrowed` no motor.
+
+## 2026-12-28 10:58 America/Campo_Grande — sobras de apps no app
+- Novo `Sources/MacDoctorApp/LeftoversView.swift`; `Leftover.isSmall` no motor.

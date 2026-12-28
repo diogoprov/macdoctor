@@ -21,6 +21,8 @@ public struct Leftover: Codable, Sendable, Equatable {
     public let sizeUnknown: Bool
     /// Arquivos com extensão de documento (PDF, Office...): sinal de que a pasta tem dados do usuário.
     public let documentCount: Int
+    /// Menos de 1 MB e sem documentos: basta citar o nome. Tamanho desconhecido não é pequeno.
+    public var isSmall: Bool { !sizeUnknown && bytes < 1_000_000 && documentCount == 0 }
 
     init(url: URL, scan: ScanResult, documentCount: Int) {
         name = url.lastPathComponent
@@ -48,9 +50,13 @@ public struct LeftoverReport: Codable, Sendable, Equatable {
 
 /// Detector de sobras de apps removidos (M2). Somente leitura.
 public enum Leftovers {
-    public enum LeftoverError: Error, Equatable {
+    public enum LeftoverError: Error, Equatable, CustomStringConvertible {
         /// Sem nenhum app para comparar, toda pasta pareceria sobra.
         case noAppsFound
+
+        public var description: String {
+            "Nenhum app instalado foi encontrado; sem eles não dá para dizer o que é sobra."
+        }
     }
 
     /// Prefixo de bundle ID da Apple; pastas com ele não são avaliadas.

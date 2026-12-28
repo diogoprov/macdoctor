@@ -792,6 +792,18 @@ final class LeftoverTests: XCTestCase {
             serviceFolders: [serviceFolder], excluding: excluding)
     }
 
+    /// Pasta com documentos ou sem acesso nunca some no resumo das pequenas.
+    func testSmallLeavesOutDocumentsAndUnknownSizes() {
+        let url = URL(fileURLWithPath: "/x")
+        func leftover(_ bytes: Int64, files: Int = 1, unreadable: Int = 0, documents: Int = 0) -> Leftover {
+            Leftover(url: url, scan: ScanResult(bytes: bytes, fileCount: files, unreadable: unreadable), documentCount: documents)
+        }
+        XCTAssertTrue(leftover(999_999).isSmall)
+        XCTAssertFalse(leftover(1_000_000).isSmall)
+        XCTAssertFalse(leftover(10, documents: 1).isSmall)
+        XCTAssertFalse(leftover(0, files: 0, unreadable: 1).isSmall)
+    }
+
     func testFolderNamedAfterSystemServiceIsIgnored() throws {
         try makeApp("Editor.app", id: "com.acme.editor", name: "Editor")
         try FileManager.default.createDirectory(at: serviceFolder, withIntermediateDirectories: true)

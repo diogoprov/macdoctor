@@ -269,3 +269,10 @@
 
 ## 2026-12-28 10:38 America/Campo_Grande — teste da CPU no CI
 - `testRunOnThisMac` media por 0,3 s e falhou uma vez no CI: os contadores do macOS não mudaram entre as leituras. Passou a usar o intervalo padrão, 3 s. A causa na máquina do CI não foi determinada.
+
+## 2026-12-28 10:58 America/Campo_Grande — M6: tela de sobras de apps
+- **Só lista:** o detector dá um indício, com risco sempre `review`, e o comando `leftovers` também não apaga. A tela só tem "Mostrar no Finder".
+- **Mesma ordem da CLI:** primeiro as pastas maiores, com aviso quando há documentos; depois as sem acesso; as de menos de 1 MB e as em dúvida ficam em grupos recolhidos.
+- **Regra no motor:** "pasta pequena" saiu do comando e virou `Leftover.isSmall`, usada pelo app e pela CLI. Pasta com documentos ou sem acesso nunca é pequena (com teste).
+- **Verificação:** saída do comando idêntica à anterior; tela conferida com uma pasta pessoal fictícia que cobre todos os casos.
+- **Não verificado:** a tela com a pasta pessoal real, o clique que abre os grupos, modo claro e VoiceOver.
