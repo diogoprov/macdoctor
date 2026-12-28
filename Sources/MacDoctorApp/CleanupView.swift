@@ -69,7 +69,9 @@ struct CleanupView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
-                if result.findings.contains(where: { $0.unreadable > 0 }) { FullDiskAccessNotice() }
+                if result.findings.contains(where: { $0.unreadable > 0 }) {
+                    FullDiskAccessNotice(text: "Algumas pastas não puderam ser lidas por inteiro")
+                }
                 if !result.exclusions.problems.isEmpty {
                     Status(.attention, "\(result.exclusions.problems.count) linhas da lista de exclusões foram ignoradas por erro")
                 }
@@ -83,10 +85,12 @@ struct CleanupView: View {
     }
 }
 
-private struct FullDiskAccessNotice: View {
+struct FullDiskAccessNotice: View {
+    let text: String
+
     var body: some View {
         HStack {
-            Status(.attention, "Algumas pastas não puderam ser lidas por inteiro")
+            Status(.attention, text)
             Spacer()
             Button("Dar Acesso Total ao Disco…") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
@@ -125,7 +129,7 @@ private struct FindingRow: View {
                     Button("Revisar…", action: review).accessibilityLabel("Revisar \(finding.rule.title)")
                 }
                 Button("Mostrar no Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: finding.resolvedPath)])
+                    showInFinder(finding.resolvedPath)
                 }
                 .accessibilityLabel("Mostrar \(finding.rule.title) no Finder")
             }

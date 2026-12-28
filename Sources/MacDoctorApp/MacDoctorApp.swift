@@ -11,21 +11,24 @@ struct MacDoctorApp: App {
 }
 
 struct ContentView: View {
-    enum Section: Hashable { case overview, cleanup }
+    enum Section: Hashable { case overview, map, cleanup }
 
     @State private var section: Section? = .overview
     @StateObject private var overview = OverviewModel()
+    @StateObject private var map = MapModel()
     @StateObject private var cleanup = CleanupModel()
 
     var body: some View {
         NavigationSplitView {
             List(selection: $section) {
                 Label("Painel", systemImage: "gauge.with.dots.needle.33percent").tag(Section.overview)
+                Label("Mapa do disco", systemImage: "square.grid.2x2").tag(Section.map)
                 Label("Limpeza", systemImage: "trash").tag(Section.cleanup)
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180)
         } detail: {
             switch section {
+            case .map: MapView(model: map)
             case .cleanup: CleanupView(model: cleanup)
             default: OverviewView(model: overview)
             }

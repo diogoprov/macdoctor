@@ -101,7 +101,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Novo target (`MacDoctorApp`) usando o mesmo `MacDoctorCore`, sem duplicar lógica; `scripts/build-app.sh` monta o `.app` para uso local
 - [x] Painel com disco, memória, processador, saúde dos discos e bateria
 - [x] Lista de achados com nível de risco
-- [ ] Tela de mapa de disco (tipo Space Lens)
+- [x] Tela de mapa de disco (retângulos com área proporcional ao tamanho)
 - [ ] Telas de arquivos frios, duplicados, sobras de apps e envio ao NAS
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [ ] Orientação de Acesso Total ao Disco no primeiro uso (por ora, aviso com botão quando uma pasta não pôde ser lida)
