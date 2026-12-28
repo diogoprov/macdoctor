@@ -64,7 +64,7 @@ struct CleanupView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(fileSize(Diagnose.total(result.findings))) nas pastas analisadas").font(.title2.bold())
+                    Text("\(fileSize(Diagnose.total(result.findings))) nas pastas analisadas").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     Text("É o tamanho das pastas, não o quanto dá para liberar. Nada sai do lugar sem você revisar e confirmar.")
                         .foregroundStyle(.secondary)
                 }
@@ -92,9 +92,7 @@ struct FullDiskAccessNotice: View {
         HStack {
             Status(.attention, text)
             Spacer()
-            Button("Dar Acesso Total ao Disco…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
-            }
+            Button("Dar Acesso Total ao Disco…", action: openFullDiskAccessSettings)
         }
     }
 }
@@ -120,9 +118,10 @@ private struct FindingRow: View {
                     Text("Fica dentro de outra pasta da lista; não entra duas vezes no total.").font(.caption).foregroundStyle(.secondary)
                 }
                 if finding.unreadable > 0 {
-                    Text("Lida só em parte: o tamanho real pode ser maior.").font(.caption).foregroundStyle(.orange)
+                    Caution("Lida só em parte: o tamanho real pode ser maior.")
                 }
             }
+            .accessibilityElement(children: .combine)
             Spacer()
             VStack(alignment: .trailing) {
                 if finding.rule.action == .trash {
@@ -174,7 +173,7 @@ private struct TrashReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(rule.title).font(.title2.bold())
+            Text(rule.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
             switch step {
             case .planning: progress("Listando os itens…")
             case .moving: progress("Mandando para a Lixeira…")

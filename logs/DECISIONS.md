@@ -284,3 +284,11 @@
 - **Mesmos critérios da CLI:** grupos que já dividem o espaço (clones, hardlinks) não são listados, só contados; cópias que não liberam espaço sozinhas têm aviso.
 - **Verificação:** totais iguais aos de `macdoctor dupes` numa pasta fictícia com cópias, clones, hardlinks, pacote e pasta sem permissão, e numa pasta real (99 grupos e 1,37 GB; 26 grupos e 963,4 MB a partir de 10 MB).
 - **Não verificado:** a pasta pessoal inteira pelo app, modo claro e VoiceOver.
+
+## 2026-12-28 13:21 America/Campo_Grande — M6: primeiro uso e acessibilidade
+- **Boas-vindas uma vez só:** explica o Acesso Total ao Disco como opcional e abre os Ajustes. O app não tenta descobrir se já tem o acesso: a alternativa seria testar a leitura de um arquivo protegido, e não verificamos se a Apple documenta outra forma. Reabre pelo menu Ajuda.
+- **Cor só no ícone:** os avisos em texto laranja pequeno viraram texto normal com ícone laranja (`Caution`), por causa do contraste no modo claro.
+- **Mapa:** cores mais claras e tamanho sem cinza. No maior retângulo, o contraste medido do texto é 4,7:1 no modo escuro e 11,4:1 no claro (o mínimo da WCAG para texto normal é 4,5:1).
+- **VoiceOver:** títulos marcados como títulos; textos de cada linha lidos de uma vez; ícones de situação ocultos, porque o texto já diz o mesmo; fim de busca anunciado; o mapa diz que a lista ao lado tem os mesmos itens.
+- **Verificação:** todas as telas desenhadas nos dois modos com uma pasta fictícia; na tela de duplicados e no painel, a estrutura de acessibilidade foi lida com o app aberto.
+- **Não verificado:** ouvir o app com o VoiceOver ligado, o anúncio de fim de busca e a navegação só pelo teclado.

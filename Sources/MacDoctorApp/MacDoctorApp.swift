@@ -2,11 +2,19 @@ import SwiftUI
 
 @main
 struct MacDoctorApp: App {
+    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .sheet(isPresented: Binding(get: { !hasSeenWelcome }, set: { hasSeenWelcome = !$0 })) { WelcomeView() }
         }
         .defaultSize(width: 920, height: 640)
+        .commands {
+            CommandGroup(replacing: .help) {
+                Button("Boas-vindas e Acesso Total ao Disco") { hasSeenWelcome = false }
+            }
+        }
     }
 }
 

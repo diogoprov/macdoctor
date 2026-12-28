@@ -55,7 +55,7 @@ struct LeftoversView: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(fileSize(report.leftovers.reduce(0) { $0 + $1.bytes })) em \(folders(report.leftovers.count)) sem app correspondente").font(.title2.bold())
+                    Text("\(fileSize(report.leftovers.reduce(0) { $0 + $1.bytes })) em \(folders(report.leftovers.count)) sem app correspondente").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     Text("É só um indício, da comparação com \(report.appCount) apps instalados. Uma pasta pode ter dados seus, ser do macOS, "
                         + "de uma ferramenta de linha de comando ou de um app instalado em outro lugar. Confira cada uma; nada é apagado aqui.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -98,13 +98,14 @@ private struct LeftoverRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(leftover.name).font(.headline).textSelection(.enabled)
                 if leftover.documentCount > 0 {
-                    Text("Tem \(leftover.documentCount == 1 ? "1 documento" : "\(leftover.documentCount.formatted()) documentos") (PDF, Office…) que podem ser seus.")
-                        .font(.callout).foregroundStyle(.orange)
+                    Caution(leftover.documentCount == 1 ? "Tem 1 documento (PDF, Office…) que pode ser seu."
+                        : "Tem \(leftover.documentCount.formatted()) documentos (PDF, Office…) que podem ser seus.")
                 }
                 if leftover.unreadable > 0, !leftover.sizeUnknown {
-                    Text("Lida só em parte: o tamanho real pode ser maior.").font(.caption).foregroundStyle(.orange)
+                    Caution("Lida só em parte: o tamanho real pode ser maior.")
                 }
             }
+            .accessibilityElement(children: .combine)
             Spacer()
             Button("Mostrar no Finder") { showInFinder(leftover.path) }
                 .accessibilityLabel("Mostrar \(leftover.name) no Finder")

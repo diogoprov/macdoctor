@@ -73,12 +73,16 @@ struct Status: View {
         Label {
             Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            switch level {
-            case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            case .attention: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            case .bad: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
-            case .unknown: Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+            // O texto já diz tudo; sem isto, o VoiceOver leria também o nome do símbolo.
+            Group {
+                switch level {
+                case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                case .attention: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                case .bad: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                case .unknown: Image(systemName: "questionmark.circle").foregroundStyle(.secondary)
+                }
             }
+            .accessibilityHidden(true)
         }
         .font(.headline)
     }
@@ -110,7 +114,7 @@ private struct Card<Value, Content: View>: View {
             .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
             .padding(8)
         } label: {
-            Label(title, systemImage: systemImage)
+            Label(title, systemImage: systemImage).accessibilityAddTraits(.isHeader)
         }
     }
 }

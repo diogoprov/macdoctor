@@ -47,7 +47,9 @@ final class DuplicatesModel: ObservableObject {
             // Interrompida, a busca seria parcial: a tela fica como estava.
             if progress.isCancelled { return }
             switch result {
-            case .loaded(let found): measurement = found
+            case .loaded(let found):
+                measurement = found
+                announce("Busca concluída")
             case .failed(let message): error = message
             case .loading: break
             }
@@ -101,7 +103,7 @@ struct DuplicatesView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text(useful.isEmpty ? "Nada a liberar"
                 : "Até \(fileSize(report.reclaimableBytes)) a liberar em \(useful.count == 1 ? "1 grupo" : "\(useful.count.formatted()) grupos")")
-                .font(.title2.bold())
+                .font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text(folderName(measurement.path))
                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             Picker("Arquivos com pelo menos", selection: $model.minBytes) {
@@ -155,11 +157,12 @@ private struct CopyRow: View {
                 Text((url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).help(copy.path)
                 if copy.hardlinks > 1 {
-                    Text("Tem \(copy.hardlinks) nomes no disco (hardlinks): apagar só este não libera espaço").font(.caption).foregroundStyle(.orange)
+                    Caution("Tem \(copy.hardlinks) nomes no disco (hardlinks): apagar só este não libera espaço")
                 } else if copy.sharesSpace {
-                    Text("Divide o espaço com outra cópia (clone): apagar só esta não libera espaço").font(.caption).foregroundStyle(.orange)
+                    Caution("Divide o espaço com outra cópia (clone): apagar só esta não libera espaço")
                 }
             }
+            .accessibilityElement(children: .combine)
             Spacer()
             // As cópias costumam ter o mesmo nome: o caminho é o que as distingue.
             Button("Mostrar no Finder") { showInFinder(copy.path) }
