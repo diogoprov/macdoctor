@@ -1,0 +1,17 @@
+name: Ideia
+description: Uma função nova ou uma mudança
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Confira antes o [roadmap](https://github.com/diogoprov/macdoctor/blob/main/docs/ROADMAP.md), que também lista o que está fora de escopo.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isso resolve
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina que funcionaria

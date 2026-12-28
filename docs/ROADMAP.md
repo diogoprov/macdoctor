@@ -121,15 +121,15 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [ ] DMG ou instalador, com versão semântica e changelog
 - [ ] Mecanismo de atualização (avaliar Sparkle)
 - [ ] Avaliar Homebrew cask
-- [ ] Política de privacidade: tudo local, sem telemetria
+- [x] Política de privacidade: tudo local, sem telemetria (`PRIVACY.md`)
 
 **Pronto quando:** instalação limpa em outro Mac abre sem aviso do Gatekeeper.
 
 ## M8 — Comunidade
 
-- [ ] `CONTRIBUTING.md` (regra nova exige fonte; sem código nem listas de apps comerciais)
-- [ ] Modelos de issue e de pull request
-- [ ] Documento de segurança (como reportar falhas) e de decisões (`docs/DECISIONS.md`)
+- [x] `CONTRIBUTING.md` (regra nova exige fonte; sem código nem listas de apps comerciais)
+- [x] Modelos de issue e de pull request
+- [x] Documento de segurança (`SECURITY.md`); as decisões ficam em `logs/DECISIONS.md`
 
 ## Comparativo com apps similares
 

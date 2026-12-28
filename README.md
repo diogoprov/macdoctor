@@ -1,8 +1,8 @@
 # MacDoctor
 
-Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. Tudo é **somente leitura**, menos três comandos, que só agem com `--apply` e depois de confirmação: `trash` manda para a Lixeira o conteúdo da pasta de uma regra; `archive` copia itens para outro volume, confere o SHA-256 e só então manda os originais para a Lixeira; `restore` traz de volta o que foi arquivado.
+Diagnóstico de disco para macOS, open source: mostra o que ocupa espaço, aponta pastas regeneráveis (caches, logs, builds) e sugere o que mover para um NAS. Tudo é **somente leitura**, menos quatro comandos, que só agem com `--apply` e depois de confirmação: `trash` manda para a Lixeira o conteúdo da pasta de uma regra; `trash-copy` manda para a Lixeira cópias idênticas a outra que fica; `archive` copia itens para outro volume, confere o SHA-256 e só então manda os originais para a Lixeira; `restore` traz de volta o que foi arquivado.
 
-> Status: esqueleto inicial (CLI + motor). Veja `docs/ROADMAP.md` para o roadmap.
+> Status: linha de comando e app em uso pelo autor; ainda sem versão publicada. Veja `docs/ROADMAP.md` para o roadmap.
 
 ## Uso
 
@@ -54,7 +54,7 @@ Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disc
 open dist/MacDoctor.app
 ```
 
-Mostra o estado do Mac e um mapa do que ocupa espaço no disco, lista arquivos grandes e sem uso, arquivos duplicados e possíveis sobras de apps removidos, e manda caches e logs para a Lixeira, sempre com revisão e confirmação. Ainda não é notarizado: serve para uso no Mac em que foi montado. Para medir todas as pastas, dê Acesso Total ao Disco ao MacDoctor em Ajustes do Sistema > Privacidade e Segurança.
+Mostra o estado do Mac e um mapa do que ocupa espaço no disco, lista arquivos grandes e sem uso, arquivos duplicados e possíveis sobras de apps removidos, e manda caches, logs e cópias repetidas para a Lixeira, sempre com revisão e confirmação. Ainda não é notarizado: serve para uso no Mac em que foi montado. Para medir todas as pastas, dê Acesso Total ao Disco ao MacDoctor em Ajustes do Sistema > Privacidade e Segurança.
 
 ## Estrutura
 
@@ -65,9 +65,11 @@ Mostra o estado do Mac e um mapa do que ocupa espaço no disco, lista arquivos g
 - `Resources/AppIcon.icon`: ícone do app (abre no Icon Composer, do Xcode).
 - `docs/SOURCES.md`: como cada regra foi verificada (projeto clean-room).
 
-## Contribuindo com regras
+## Contribuir, segurança e privacidade
 
-Cada regra nova em `rules.json` precisa de uma entrada em `docs/SOURCES.md` explicando como foi verificada. Não use código nem listas de caminhos de apps comerciais.
+- [CONTRIBUTING.md](CONTRIBUTING.md): como montar, testar e propor mudanças. Cada regra nova em `rules.json` precisa de uma entrada em `docs/SOURCES.md` explicando como foi verificada. Não use código nem listas de caminhos de apps comerciais.
+- [SECURITY.md](SECURITY.md): como relatar uma falha em particular.
+- [PRIVACY.md](PRIVACY.md): o que o MacDoctor lê e grava. Tudo fica no seu Mac, sem telemetria.
 
 ## Licença
 

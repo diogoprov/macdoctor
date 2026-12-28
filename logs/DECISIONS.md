@@ -315,3 +315,9 @@
 - **Clique de mouse no alerta de confirmação dos duplicados** (pendente na entrada anterior): testado pelo autor no app, com um arquivo de teste. A cópia foi para a Lixeira, a outra ficou e o registro foi gravado.
 - **VoiceOver:** o autor seguiu um roteiro (Painel, Duplicados, Revisar e Mapa do disco) e relatou tudo certo.
 - **Não verificado:** o aviso falado "1 cópia na Lixeira". Depois do teste, a cópia ainda estava na pasta e não havia ação nova no registro; portanto, o envio não foi concluído com o VoiceOver ligado.
+
+## 2026-12-28 14:42 America/Campo_Grande — M8: contribuição, segurança e privacidade
+- **Falhas de segurança em particular, pelo GitHub** (Security > Report a vulnerability), sem publicar e-mail. Depende de ligar "Private vulnerability reporting" no repositório.
+- **Decisões continuam em `logs/DECISIONS.md`:** criar `docs/DECISIONS.md`, como previa o roadmap, duplicaria o registro.
+- **`startup` sem rede:** a conferência de assinatura passou a usar `kSecCSNoNetworkAccess`, para que a promessa do `PRIVACY.md` não dependa do padrão do macOS.
+- **Verificação:** o `PRIVACY.md` foi conferido no código (o que é lido, gravado e executado; nenhuma chamada de rede encontrada). O tráfego não foi medido.

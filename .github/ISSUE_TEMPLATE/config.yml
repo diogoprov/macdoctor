@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Falha de segurança
+    url: https://github.com/diogoprov/macdoctor/security/policy
+    about: Algo foi apagado, movido ou exposto sem você pedir. Relate em particular.

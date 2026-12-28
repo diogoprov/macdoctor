@@ -171,7 +171,9 @@ public enum Startup {
         func matches(_ rule: String) -> OSStatus {
             var requirement: SecRequirement?
             SecRequirementCreateWithString(rule as CFString, [], &requirement)
-            return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSBasicValidateOnly), requirement)
+            // Sem rede: o MacDoctor não faz conexões (PRIVACY.md).
+            let flags = SecCSFlags(rawValue: kSecCSBasicValidateOnly).union(.noNetworkAccess)
+            return SecStaticCodeCheckValidity(code, flags, requirement)
         }
         let status = matches("anchor apple")
         if status == errSecSuccess { return (.apple, nil) }
