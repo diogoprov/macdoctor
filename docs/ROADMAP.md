@@ -105,7 +105,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Tela de arquivos frios
 - [x] Tela de sobras de apps (só lista; nada é apagado)
 - [x] Tela de duplicados (só leitura; nada é apagado)
-- [ ] Mandar duplicados para a Lixeira pela tela, um grupo por vez, com o mesmo `TrashCopy`
+- [x] Mandar duplicados para a Lixeira pela tela, um grupo por vez, com o mesmo `TrashCopy`
 - [ ] Tela de envio ao NAS
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [x] Orientação de Acesso Total ao Disco no primeiro uso (depois, pelo menu Ajuda), além do aviso com botão quando uma pasta não pôde ser lida

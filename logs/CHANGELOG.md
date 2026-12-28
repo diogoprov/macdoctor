@@ -66,3 +66,6 @@
 
 ## 2026-12-28 13:30 America/Campo_Grande — duplicados pela Lixeira
 - Novos `Sources/MacDoctorActions/TrashCopy.swift` e `Tests/MacDoctorActionsTests/TrashCopyTests.swift`; comando `trash-copy`. `TrashRecord` ganhou `keptPath` (opcional); `Duplicates.cloneID` virou público.
+
+## 2026-12-28 14:00 America/Campo_Grande — app: revisar duplicados
+- Novo `Sources/MacDoctorApp/CopyReviewView.swift`. `CopyPlan.selecting` e `DuplicateReport.removing` no motor e nas ações.

@@ -19,6 +19,13 @@ public struct CopyPlan: Codable, Sendable, Equatable {
     public let items: [CopyItem]
     public let refused: [SkippedItem]
     public let bytes: Int64
+
+    /// O mesmo plano, só com parte das cópias.
+    public func selecting(_ paths: Set<String>) -> CopyPlan {
+        let chosen = items.filter { paths.contains($0.path) }
+        return CopyPlan(keep: keep, sha256: sha256, items: chosen, refused: refused,
+                        bytes: chosen.reduce(0) { $0 + $1.bytes })
+    }
 }
 
 public enum TrashCopyError: Error, Equatable, Sendable {

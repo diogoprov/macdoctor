@@ -33,8 +33,18 @@ public struct DuplicateReport: Codable, Sendable, Equatable {
     /// Os mesmos grupos de uma busca com limite mais alto, sem reler o disco. As contagens do que
     /// foi pulado continuam as da busca original.
     public func narrowed(minBytes: Int64) -> DuplicateReport {
-        let kept = groups.filter { $0.size >= minBytes }
-        return DuplicateReport(
+        replacing(groups.filter { $0.size >= minBytes })
+    }
+
+    /// O resultado depois que `paths` saíram do lugar, sem reler o conteúdo dos outros arquivos.
+    public func removing(_ paths: Set<String>) -> DuplicateReport {
+        replacing(Duplicates.sorted(groups.compactMap { group in
+            group.copies.contains { paths.contains($0.path) } ? Duplicates.regroup(group, without: paths) : group
+        }))
+    }
+
+    private func replacing(_ kept: [DuplicateGroup]) -> DuplicateReport {
+        DuplicateReport(
             groups: kept, reclaimableBytes: kept.reduce(0) { $0 + $1.reclaimableBytes },
             unreadable: unreadable, excluded: excluded, packages: packages, onlyInCloud: onlyInCloud)
     }
@@ -127,13 +137,25 @@ public enum Duplicates {
         // O SHA-256 já implica o mesmo tamanho, salvo se um arquivo mudou durante a busca.
         let sizes = Dictionary(
             bySize.flatMap { size, files in files.map { ($0.path, size) } }, uniquingKeysWith: { a, _ in a })
-        let groups = byHash
+        let groups = sorted(byHash
             .filter { _, files in files.count > 1 && Set(files.map { sizes[$0.path] }).count == 1 }
-            .map { hash, files in group(hash, size: sizes[files[0].path] ?? 0, files) }
-            .sorted { ($1.reclaimableBytes, $1.size, $0.sha256) < ($0.reclaimableBytes, $0.size, $1.sha256) }
+            .map { hash, files in group(hash, size: sizes[files[0].path] ?? 0, files) })
         return DuplicateReport(
             groups: groups, reclaimableBytes: groups.reduce(0) { $0 + $1.reclaimableBytes },
             unreadable: unreadable, excluded: excluded, packages: packages.sorted(), onlyInCloud: onlyInCloud)
+    }
+
+    /// Do que mais libera espaço para o que menos libera.
+    fileprivate static func sorted(_ groups: [DuplicateGroup]) -> [DuplicateGroup] {
+        groups.sorted { ($1.reclaimableBytes, $1.size, $0.sha256) < ($0.reclaimableBytes, $0.size, $1.sha256) }
+    }
+
+    /// O grupo sem `paths`, ou `nil` se sobrar menos de duas cópias. O espaço a liberar muda.
+    fileprivate static func regroup(_ old: DuplicateGroup, without paths: Set<String>) -> DuplicateGroup? {
+        let files = old.copies.filter { !paths.contains($0.path) }.map {
+            Candidate(path: $0.path, allocated: $0.allocated, hardlinks: $0.hardlinks)
+        }
+        return files.count > 1 ? group(old.sha256, size: old.size, files) : nil
     }
 
     private static func group(_ hash: String, size: Int64, _ files: [Candidate]) -> DuplicateGroup {

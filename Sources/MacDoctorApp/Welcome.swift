@@ -8,8 +8,8 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Bem-vindo ao MacDoctor").font(.title.bold()).accessibilityAddTraits(.isHeader)
-            Text("O MacDoctor mostra o que ocupa espaço e como está a saúde do Mac. Medir não altera nada: só a tela Limpeza "
-                + "move arquivos, sempre para a Lixeira e depois de você revisar e confirmar.")
+            Text("O MacDoctor mostra o que ocupa espaço e como está a saúde do Mac. Medir não altera nada: só as telas "
+                + "Limpeza e Duplicados movem arquivos, sempre para a Lixeira e depois de você revisar e confirmar.")
             Text("Acesso Total ao Disco").font(.headline).accessibilityAddTraits(.isHeader)
             Text("É opcional. Sem ele, o macOS não deixa medir algumas pastas, e os totais ficam menores que o real. "
                 + "As telas avisam quando isso acontece.")
