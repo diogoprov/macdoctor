@@ -69,7 +69,7 @@ Explica para onde foi o espaço que o scanner de `$HOME` não vê. Nunca gera a�
 - [x] NAS que também roda serviços: o NAS de uso previsto tem o OpenClaw (assistente de IA) instalado. Gravar só numa pasta de arquivo escolhida pelo usuário, nunca nas pastas do serviço; documentar que um serviço com acesso a essa pasta pode ler, alterar ou apagar os arquivos, e recomendar que ele fique sem acesso a ela
 - [x] `macdoctor dupes <caminho> --min-size X`: arquivos duplicados, agrupados por tamanho e só então confirmados por SHA-256; somente leitura. Hardlinks do mesmo arquivo não contam como duplicados (apagar um não libera espaço); clones APFS também não, e são identificados por `ATTR_CMNEXT_CLONEID`
 - [x] `archive`: avisar quando o item está numa pasta sincronizada com o iCloud (Documents e Desktop podem estar): mandar o original para a Lixeira o tira do iCloud e dos outros aparelhos
-- [ ] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`, risco `review`), mantendo sempre uma cópia e passando por `Safety.validate`
+- [x] Duplicados só viram ação pelo fluxo do M3 (Lixeira, `--dry-run`), mantendo sempre uma cópia e passando por `Safety.validate`: `macdoctor trash-copy <cópia>... --keep <cópia que fica>`. Recusa cópias em bibliotecas do EndNote e do Zotero, repositórios git e pacotes
 
 **Pronto quando:** uma cópia interrompida nunca apaga o original, e `restore` devolve os arquivos com hash idêntico; num teste com cópias, hardlinks e arquivos de mesmo tamanho e conteúdo diferente, `dupes` agrupa só as cópias reais.
 
@@ -105,6 +105,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Tela de arquivos frios
 - [x] Tela de sobras de apps (só lista; nada é apagado)
 - [x] Tela de duplicados (só leitura; nada é apagado)
+- [ ] Mandar duplicados para a Lixeira pela tela, um grupo por vez, com o mesmo `TrashCopy`
 - [ ] Tela de envio ao NAS
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [x] Orientação de Acesso Total ao Disco no primeiro uso (depois, pelo menu Ajuda), além do aviso com botão quando uma pasta não pôde ser lida

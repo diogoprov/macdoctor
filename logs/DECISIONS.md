@@ -292,3 +292,13 @@
 - **VoiceOver:** títulos marcados como títulos; textos de cada linha lidos de uma vez; ícones de situação ocultos, porque o texto já diz o mesmo; fim de busca anunciado; o mapa diz que a lista ao lado tem os mesmos itens.
 - **Verificação:** todas as telas desenhadas nos dois modos com uma pasta fictícia; na tela de duplicados e no painel, a estrutura de acessibilidade foi lida com o app aberto.
 - **Não verificado:** ouvir o app com o VoiceOver ligado, o anúncio de fim de busca e a navegação só pelo teclado.
+
+## 2026-12-28 13:30 America/Campo_Grande — M4: duplicados pela Lixeira (`trash-copy`)
+- **O usuário escolhe tudo:** o comando recebe a cópia que fica e as que saem. Não há modo automático nem "limpar tudo".
+- **A trava não mudou** (questão em aberto desde 2026-12-06): a cópia que sai passa por `Safety.validate`, então Documents, Mesa, Fotos etc. nunca são tocadas. Na pasta pessoal do autor, a estimativa é de 6,8 GB liberáveis assim, contra 7,0 GB se a trava fosse relaxada.
+- **A cópia que fica** pode estar em Documents, numa biblioteca ou num repositório, mas não em `~/Library`, em pastas ocultas ou na Lixeira, de onde pode sumir.
+- **Recusa o que quebraria algo:** pastas `.Data` (EndNote), a pasta com `zotero.sqlite` (Zotero), repositórios git e pacotes. No Mac do autor, cerca de 2,1 GB de duplicados têm todas as cópias em `.Data` ou git.
+- **Recusa o que não libera espaço:** hardlinks e clones da cópia que fica.
+- **Relê antes de mover:** SHA-256 da que fica e de cada uma que sai, e uma última checagem da que fica logo antes da Lixeira. Se ela mudou, tudo para.
+- **Verificação:** 19 testes com Lixeira simulada. Cinco travas foram retiradas de propósito para ver se os testes acusavam; uma passou despercebida, por falha do teste, que foi corrigido.
+- **Não verificado:** o `--apply` com a Lixeira de verdade.
