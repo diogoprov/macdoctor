@@ -36,3 +36,6 @@
 
 ## 2026-12-27 22:31 America/Campo_Grande — saúde da bateria
 - Novo `Sources/MacDoctorCore/Battery.swift`; comando `battery`; testes em `Tests/MacDoctorCoreTests/BatteryTests.swift`.
+
+## 2026-12-27 22:58 America/Campo_Grande — uso do processador
+- Novo `Sources/MacDoctorCore/CPU.swift`; comando `cpu`; testes em `Tests/MacDoctorCoreTests/CPUTests.swift`.
