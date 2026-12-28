@@ -310,3 +310,8 @@
 - **Verificação:** fluxo completo num disco de teste, com Lixeira própria: escolher, marcar, cancelar, confirmar, fechar. O teste mostrou que a lista não se ajustava quando o plano escrevia o caminho de outra forma (`/tmp` e `/private/tmp`); corrigido.
 - **`trash-copy --apply` com a Lixeira de verdade** (pendente na entrada anterior): testado pelo autor com um arquivo de teste; a cópia foi para a Lixeira, a outra ficou intacta e o registro foi gravado.
 - **Não verificado:** o clique de mouse no botão do alerta de confirmação (o clique simulado não o acionou; o botão foi acionado por código) e o uso com o VoiceOver ligado.
+
+## 2026-12-28 14:37 America/Campo_Grande — M6: clique da confirmação e VoiceOver conferidos
+- **Clique de mouse no alerta de confirmação dos duplicados** (pendente na entrada anterior): testado pelo autor no app, com um arquivo de teste. A cópia foi para a Lixeira, a outra ficou e o registro foi gravado.
+- **VoiceOver:** o autor seguiu um roteiro (Painel, Duplicados, Revisar e Mapa do disco) e relatou tudo certo.
+- **Não verificado:** o aviso falado "1 cópia na Lixeira". Depois do teste, a cópia ainda estava na pasta e não havia ação nova no registro; portanto, o envio não foi concluído com o VoiceOver ligado.
