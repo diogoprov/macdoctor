@@ -125,6 +125,23 @@ final class DuplicatesTests: XCTestCase {
         }
     }
 
+    func testRemovingEqualsFindingAgain() throws {
+        for name in ["p1", "p2"] { try write(name) }
+        let g1 = try write("g1", size: 400_000)
+        try write("g2", size: 400_000)
+        XCTAssertEqual(clonefile(g1.path, root.appendingPathComponent("g3").path, 0), 0)
+        for gone in [["g2"], ["g1"], ["g3", "p1"]] {
+            let before = find()
+            let paths = before.groups.flatMap { $0.copies.map(\.path) }.filter { gone.contains(($0 as NSString).lastPathComponent) }
+            XCTAssertEqual(paths.count, gone.count)
+            let hidden = root.appendingPathComponent(".fora")
+            try FileManager.default.createDirectory(at: hidden, withIntermediateDirectories: true)
+            for p in paths { try FileManager.default.moveItem(atPath: p, toPath: hidden.path + "/" + (p as NSString).lastPathComponent) }
+            XCTAssertEqual(before.removing(Set(paths)), find(), "\(gone)")
+            for p in paths { try FileManager.default.moveItem(atPath: hidden.path + "/" + (p as NSString).lastPathComponent, toPath: p) }
+        }
+    }
+
     func testCancelledSearchReportsNothingUnconfirmed() throws {
         try write("a")
         try write("b")

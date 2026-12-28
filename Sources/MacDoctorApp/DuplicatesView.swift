@@ -5,7 +5,7 @@ import SwiftUI
 final class DuplicatesModel: ObservableObject {
     struct Measurement: Sendable {
         let path: String
-        let report: DuplicateReport
+        var report: DuplicateReport
     }
 
     static let sizes: [(Int64, String)] = [(1_000_000, "1 MB"), (10_000_000, "10 MB"), (100_000_000, "100 MB"), (1_000_000_000, "1 GB")]
@@ -29,6 +29,12 @@ final class DuplicatesModel: ObservableObject {
 
     func remeasure() {
         if let path = measurement?.path { find(in: path) }
+    }
+
+    /// Tira da lista as cópias que foram para a Lixeira, sem buscar de novo.
+    func remove(_ paths: Set<String>) {
+        guard let report = measurement?.report else { return }
+        measurement?.report = report.removing(paths)
     }
 
     private func find(in path: String) {
@@ -59,6 +65,7 @@ final class DuplicatesModel: ObservableObject {
 
 struct DuplicatesView: View {
     @ObservedObject var model: DuplicatesModel
+    @State private var reviewing: DuplicateGroup?
 
     var body: some View {
         Group {
@@ -73,6 +80,9 @@ struct DuplicatesView: View {
             }
         }
         .navigationTitle("Duplicados")
+        .sheet(item: $reviewing) { group in
+            CopyReviewView(group: group, onMove: model.remove)
+        }
         .toolbar {
             Button(action: model.chooseFolder) { Label("Escolher pasta…", systemImage: "folder") }
                 .help("Procurar em outra pasta").disabled(model.measuring != nil)
@@ -85,7 +95,7 @@ struct DuplicatesView: View {
         VStack(spacing: 14) {
             Image(systemName: "doc.on.doc").font(.system(size: 40)).foregroundStyle(.secondary).accessibilityHidden(true)
             Text("Encontre arquivos repetidos").font(.title2.bold())
-            Text("Compara o conteúdo dos arquivos com 1 MB ou mais, não só o nome. A busca só lê; nada é alterado.")
+            Text("Compara o conteúdo dos arquivos com 1 MB ou mais, não só o nome. A busca só lê; você decide depois o que fazer com cada grupo.")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let error = model.error { Status(.unknown, "Não foi possível procurar: \(error)") }
             HStack {
@@ -121,6 +131,11 @@ struct DuplicatesView: View {
                 List(useful, id: \.sha256) { group in
                     Section("\(fileSize(group.reclaimableBytes)) a liberar: \(group.copies.count) cópias de \(fileSize(group.size))") {
                         ForEach(group.copies, id: \.path) { CopyRow(copy: $0) }
+                        HStack {
+                            Spacer()
+                            Button("Revisar as \(group.copies.count) cópias…") { reviewing = group }
+                                .accessibilityLabel("Revisar as \(group.copies.count) cópias de \((group.copies[0].path as NSString).lastPathComponent)")
+                        }
                     }
                 }
                 Text("Confira antes de apagar: uma cópia pode ser necessária onde está (a biblioteca do EndNote, dados de um projeto, um backup). "
@@ -144,6 +159,10 @@ struct DuplicatesView: View {
         if report.excluded > 0 { notes.append("Pastas da lista de exclusões puladas: \(report.excluded.formatted()).") }
         return notes
     }
+}
+
+extension DuplicateGroup: Identifiable {
+    public var id: String { sha256 }
 }
 
 private struct CopyRow: View {

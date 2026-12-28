@@ -302,3 +302,11 @@
 - **Relê antes de mover:** SHA-256 da que fica e de cada uma que sai, e uma última checagem da que fica logo antes da Lixeira. Se ela mudou, tudo para.
 - **Verificação:** 19 testes com Lixeira simulada. Cinco travas foram retiradas de propósito para ver se os testes acusavam; uma passou despercebida, por falha do teste, que foi corrigido.
 - **Não verificado:** o `--apply` com a Lixeira de verdade.
+
+## 2026-12-28 14:00 America/Campo_Grande — M6: duplicados pela Lixeira no app
+- **Um grupo por vez, nada marcado:** o usuário escolhe a cópia que fica, vê quais podem sair e por que as outras não, marca e confirma. Trocar a que fica desmarca tudo. Não há "limpar tudo".
+- **Mesmas travas do comando:** a tela só chama `TrashCopy`; não tem regra própria.
+- **A lista se ajusta sem buscar de novo:** saem as cópias que não estão mais no disco. Um teste confere que o resultado é igual ao de uma busca nova.
+- **Verificação:** fluxo completo num disco de teste, com Lixeira própria: escolher, marcar, cancelar, confirmar, fechar. O teste mostrou que a lista não se ajustava quando o plano escrevia o caminho de outra forma (`/tmp` e `/private/tmp`); corrigido.
+- **`trash-copy --apply` com a Lixeira de verdade** (pendente na entrada anterior): testado pelo autor com um arquivo de teste; a cópia foi para a Lixeira, a outra ficou intacta e o registro foi gravado.
+- **Não verificado:** o clique de mouse no botão do alerta de confirmação (o clique simulado não o acionou; o botão foi acionado por código) e o uso com o VoiceOver ligado.

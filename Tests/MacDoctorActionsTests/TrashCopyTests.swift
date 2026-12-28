@@ -88,6 +88,14 @@ final class TrashCopyTests: XCTestCase {
         XCTAssertTrue(lines.allSatisfy { $0.contains("trash-copy") && $0.contains("keptPath") })
     }
 
+    func testSelectingKeepsOnlyTheMarkedCopies() throws {
+        for name in ["fica.pdf", "a.pdf", "b.pdf"] { try write(name) }
+        let p = try plan(["a.pdf", "b.pdf"], keep: "fica.pdf").selecting([path("b.pdf")])
+        XCTAssertEqual(p.bytes, p.items[0].bytes)
+        XCTAssertEqual(try apply(p).moved.map(\.originalPath), [path("b.pdf")])
+        XCTAssertTrue(fm.fileExists(atPath: path("a.pdf")))
+    }
+
     /// Linhas gravadas antes de existir `keptPath` continuam legíveis.
     func testOldLogRecordStillDecodes() throws {
         let old = #"{"date":0,"ruleID":"x","originalPath":"/a","trashedPath":"/b","bytes":1}"#
