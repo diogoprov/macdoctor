@@ -53,7 +53,7 @@ Para ler pastas protegidas (Lixeira, Containers), conceda **Acesso Total ao Disc
 open dist/MacDoctor.app
 ```
 
-Mostra o estado do Mac, o que ocupa espaço e manda caches e logs para a Lixeira, sempre com revisão e confirmação. Ainda não é notarizado: serve para uso no Mac em que foi montado. Para medir todas as pastas, dê Acesso Total ao Disco ao MacDoctor em Ajustes do Sistema > Privacidade e Segurança.
+Mostra o estado do Mac e um mapa do que ocupa espaço no disco, e manda caches e logs para a Lixeira, sempre com revisão e confirmação. Ainda não é notarizado: serve para uso no Mac em que foi montado. Para medir todas as pastas, dê Acesso Total ao Disco ao MacDoctor em Ajustes do Sistema > Privacidade e Segurança.
 
 ## Estrutura
 

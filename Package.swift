@@ -30,6 +30,10 @@ let package = Package(
             dependencies: ["MacDoctorCore", "MacDoctorActions"]
         ),
         .testTarget(
+            name: "MacDoctorAppTests",
+            dependencies: ["MacDoctorApp"]
+        ),
+        .testTarget(
             name: "MacDoctorCoreTests",
             dependencies: ["MacDoctorCore"]
         ),

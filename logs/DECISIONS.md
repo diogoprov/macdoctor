@@ -248,3 +248,13 @@
 - **Sem o Xcode completo,** o app é montado com o ícone genérico e o script avisa. `swift build` e o CI não dependem do ícone.
 - **Verificação:** ícone lido do app montado pelo macOS 27 em 256, 64, 32 e 16 px; versões clara e escura exportadas pelo Icon Composer.
 - **Não verificado:** macOS 13 a 26 e a versão monocromática.
+
+## 2026-12-28 10:16 America/Campo_Grande — M6: mapa do disco
+- **Retângulos (treemap):** área proporcional ao tamanho, com a lista completa ao lado. Anéis e bolhas foram descartados para não imitar o DaisyDisk nem o Space Lens. O preenchimento em faixas foi escrito aqui, sem código de terceiros.
+- **Só leitura:** o mapa usa `Tree.build`; não há botão de apagar.
+- **Três níveis por medição:** numa pasta pessoal de 612 GB e 2 milhões de arquivos, 3 níveis levaram 17 s e 1 nível, 12 s. Ao passar do terceiro, só a pasta aberta é medida de novo.
+- **Diferença possível:** numa pasta medida de novo, um arquivo com hardlinks em outra pasta conta inteiro, então o total pode passar um pouco do que aparecia no nível acima.
+- **Itens pequenos:** menos de 0,4% da área, ou além do 40º, vão para "Outros"; a soma dos retângulos continua igual ao total.
+- **Cancelar** descarta a medição parcial e mantém a tela anterior.
+- **Verificação:** total igual ao de `macdoctor tree` numa pasta de 74 GB; entrada em quatro níveis, volta pela trilha e cancelamento testados na tela.
+- **Não verificado:** a pasta pessoal inteira pelo app, disco externo e de rede, "Escolher pasta", modo claro e VoiceOver.

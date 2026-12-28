@@ -48,3 +48,6 @@
 
 ## 2026-12-28 09:28 America/Campo_Grande — ícone do app
 - Novo `Resources/AppIcon.icon`; `scripts/build-app.sh` compila e inclui o ícone.
+
+## 2026-12-28 10:16 America/Campo_Grande — mapa do disco no app
+- Novos `Sources/MacDoctorApp/MapView.swift` e `Treemap.swift`; novo alvo de testes `MacDoctorAppTests`.

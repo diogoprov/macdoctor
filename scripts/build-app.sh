@@ -36,6 +36,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSDownloadsFolderUsageDescription</key><string>O MacDoctor mede o tamanho da pasta Downloads. Nada é alterado sem você confirmar.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>O MacDoctor mede o tamanho da Mesa. Nada é alterado sem você confirmar.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>O MacDoctor mede o tamanho da pasta Documentos. Nada é alterado sem você confirmar.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>O MacDoctor mede o tamanho das pastas em discos externos. Nada é alterado sem você confirmar.</string>
+    <key>NSNetworkVolumesUsageDescription</key><string>O MacDoctor mede o tamanho das pastas em discos de rede. Nada é alterado sem você confirmar.</string>
 </dict>
 </plist>
 PLIST
