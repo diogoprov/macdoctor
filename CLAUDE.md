@@ -11,7 +11,7 @@ Alvo: macOS 13+ (desenvolvido em macOS Tahoe, Apple Silicon). Licença: Apache-2
 - M2: `rules.json` com `version` e `macdoctor rules validate` prontos; teste garante que toda regra e área tem linha em `docs/SOURCES.md`. Regras de Homebrew, npm, pip e uv prontas (uv só com `uv cache prune/clean`, nunca apagar a pasta); `diagnose` não soma duas vezes regras aninhadas. `macdoctor leftovers` (sobras de apps em `Application Support`, sempre `review`) pronto; conferido no Mac do autor (2026-12-27); ignora serviços do `launchd` do macOS e as pastas de `Leftovers.ignoredNames` (cada uma com fonte), e avisa quando a pasta tem documentos. M2 concluído.
 - M3: `macdoctor trash <id>` pronto (módulo `MacDoctorActions`): simula por padrão; `--apply` pede confirmação num terminal, usa a Lixeira e registra em `~/.config/macdoctor/actions.jsonl`. Pula pastas protegidas, excluídas, ilegíveis, atalhos e as de regras sem ação `trash` (ex.: renv e pip dentro de `~/Library/Caches`). Testes nunca usam a Lixeira de verdade.
 - M4: `macdoctor cold` pronto (só leitura; usa a data mais recente entre Spotlight e mtime; pacotes contam como um item; pula ocultos). `macdoctor archive` e `macdoctor restore` prontos e testados com imagens de disco; **falta testar no NAS real por SMB**. Manifesto em `~/.config/macdoctor/archive.jsonl` e no destino. `macdoctor dupes` pronto (só leitura; tamanho e depois SHA-256; não conta clones APFS nem hardlinks como espaço a liberar; pula pacotes, ocultos e arquivos só na nuvem). `archive` avisa quando o item sincroniza com o iCloud. Próximo: teste no NAS, duplicados pelo fluxo do M3 ou M5.
-- M5: `macdoctor startup` pronto (só leitura; LaunchAgents e LaunchDaemons, com programa ausente, assinatura e se está rodando). Próximo: memória e swap.
+- M5: `macdoctor startup` pronto (só leitura; LaunchAgents e LaunchDaemons, com programa ausente, assinatura e se está rodando). `macdoctor memory` pronto (só leitura; pressão, uso, swap e programas que mais usam, somados por app; processos de outros usuários não são medidos). Próximo: status do SSD.
 - Decisões e verificações registradas em `logs/DECISIONS.md`; mudanças estruturais em `logs/CHANGELOG.md`.
 
 ## Regras inegociáveis
@@ -54,6 +54,7 @@ swift run macdoctor archive <item>... --to <pasta> [--apply] [--json]
 swift run macdoctor restore [<caminho|id>] [--apply] [--manifest arquivo] [--json]
 swift run macdoctor trash <id-da-regra> [--apply] [--rules arquivo.json] [--json]
 swift run macdoctor startup [--json]
+swift run macdoctor memory [--json]
 swift run macdoctor leftovers [--json]
 swift run macdoctor rules validate [arquivo.json]
 swift run macdoctor scan <caminho> [--json]

@@ -192,3 +192,11 @@
 - **Assinatura:** confere o certificado (Security framework), não cada arquivo do app. Item sem assinatura reconhecida é destacado, com o aviso de que isso não significa que seja malicioso. O comando não classifica nada como malware.
 - **Só mostra:** não desativa nem remove.
 - **Verificação:** num Mac com 58 itens, assinatura e existência iguais às do `codesign` e do disco em todos; nenhum arquivo existente listado pelo `sfltool` ficou de fora.
+
+## 2026-12-27 21:37 America/Campo_Grande — M5: `macdoctor memory`
+- **O diagnóstico vem só da pressão de memória**, não da memória livre nem do swap: o macOS usa a memória parada como cache, e swap em uso pode ser de um aperto que já passou.
+- **Pressão:** `kern.memorystatus_vm_pressure_level`. O `man sysctl` não descreve essa chave; os valores 1, 2 e 4 são interpretados como os de `DISPATCH_MEMORYPRESSURE_*` (`dispatch/source.h`). Valor desconhecido aparece como "não informado".
+- **Uso:** `host_statistics64`. Programas = páginas anônimas menos as descartáveis; cache = páginas de arquivos mais as descartáveis. Definições em `man vm_stat`; a combinação é nossa.
+- **Programas:** `ri_phys_footprint` (`proc_pid_rusage`), que inclui memória comprimida e no swap. Processos dentro do mesmo `.app` são somados.
+- **Limite:** sem root só dá para medir os processos do próprio usuário; os outros são contados e a saída avisa. As páginas do Safari são processos do WebKit fora do app, e não há forma documentada de saber de qual app são.
+- **Verificação:** uso e swap iguais aos de `vm_stat` e `sysctl`; memória por programa igual à do `top`, salvo variação de poucos MB entre as leituras e a forma de nomear. Níveis de aperto só testados com valores simulados.
