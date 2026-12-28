@@ -51,3 +51,6 @@
 
 ## 2026-12-28 10:16 America/Campo_Grande — mapa do disco no app
 - Novos `Sources/MacDoctorApp/MapView.swift` e `Treemap.swift`; novo alvo de testes `MacDoctorAppTests`.
+
+## 2026-12-28 10:38 America/Campo_Grande — arquivos frios no app
+- Novo `Sources/MacDoctorApp/ColdView.swift`; `ColdReport.narrowed` no motor.

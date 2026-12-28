@@ -977,6 +977,18 @@ final class ColdTests: XCTestCase {
         XCTAssertEqual(names(find()), ["no-limite"])
     }
 
+    /// O app mede uma vez com limites baixos e filtra; tem de dar o mesmo que medir com os limites altos.
+    func testNarrowedEqualsFindingAgain() throws {
+        try write("no-limite", bytes: 500_000, modified: 180)
+        try write("quase", bytes: 500_000, modified: 179.9)
+        try write("usado", bytes: 500_000, modified: 900, used: 100)
+        try write("pequeno", bytes: 50_000, modified: 900)
+        try write("velho", bytes: 300_000, modified: 900, used: 300)
+        let wide = Cold.find(in: dir, days: 30, minBytes: 1_000, now: now) { self.lastUsed[$0.lastPathComponent] }
+        XCTAssertEqual(wide.files.count, 5)
+        XCTAssertEqual(wide.narrowed(days: 180, minBytes: 100_000, now: now), find())
+    }
+
     /// Mover um arquivo de dentro de um pacote (ex.: biblioteca do Fotos) estragaria o pacote.
     func testPackageIsOneItem() throws {
         try write("Velho.app/Contents/a.bin", bytes: 300_000, modified: 400)
