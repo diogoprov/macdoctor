@@ -11,12 +11,13 @@ struct MacDoctorApp: App {
 }
 
 struct ContentView: View {
-    enum Section: Hashable { case overview, map, cold, leftovers, cleanup }
+    enum Section: Hashable { case overview, map, cold, duplicates, leftovers, cleanup }
 
     @State private var section: Section? = .overview
     @StateObject private var overview = OverviewModel()
     @StateObject private var map = MapModel()
     @StateObject private var cold = ColdModel()
+    @StateObject private var duplicates = DuplicatesModel()
     @StateObject private var leftovers = LeftoversModel()
     @StateObject private var cleanup = CleanupModel()
 
@@ -26,6 +27,7 @@ struct ContentView: View {
                 Label("Painel", systemImage: "gauge.with.dots.needle.33percent").tag(Section.overview)
                 Label("Mapa do disco", systemImage: "square.grid.2x2").tag(Section.map)
                 Label("Arquivos frios", systemImage: "snowflake").tag(Section.cold)
+                Label("Duplicados", systemImage: "doc.on.doc").tag(Section.duplicates)
                 Label("Sobras de apps", systemImage: "puzzlepiece.extension").tag(Section.leftovers)
                 Label("Limpeza", systemImage: "trash").tag(Section.cleanup)
             }
@@ -35,6 +37,7 @@ struct ContentView: View {
                 switch section {
                 case .map: MapView(model: map)
                 case .cold: ColdView(model: cold)
+                case .duplicates: DuplicatesView(model: duplicates)
                 case .leftovers: LeftoversView(model: leftovers)
                 case .cleanup: CleanupView(model: cleanup)
                 default: OverviewView(model: overview)

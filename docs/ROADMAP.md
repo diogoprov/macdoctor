@@ -104,7 +104,8 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] Tela de mapa de disco (retângulos com área proporcional ao tamanho)
 - [x] Tela de arquivos frios
 - [x] Tela de sobras de apps (só lista; nada é apagado)
-- [ ] Telas de duplicados e envio ao NAS
+- [x] Tela de duplicados (só leitura; nada é apagado)
+- [ ] Tela de envio ao NAS
 - [x] Fluxo de revisão antes de qualquer ação (lista, tamanho, caminho, botão "Mostrar no Finder")
 - [ ] Orientação de Acesso Total ao Disco no primeiro uso (por ora, aviso com botão quando uma pasta não pôde ser lida)
 - [ ] Acessibilidade (VoiceOver) e modo escuro

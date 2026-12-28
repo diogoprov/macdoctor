@@ -117,6 +117,14 @@ final class DuplicatesTests: XCTestCase {
         XCTAssertEqual(names(find()), [["g1", "g2"], ["p1", "p2"]])
     }
 
+    func testNarrowedEqualsFindingAgain() throws {
+        for name in ["p1", "p2"] { try write(name) }
+        for name in ["g1", "g2", "g3"] { try write(name, size: 400_000) }
+        for limit: Int64 in [1, 40_000, 40_001, 400_000, 400_001] {
+            XCTAssertEqual(find().narrowed(minBytes: limit), find(minBytes: limit))
+        }
+    }
+
     func testCancelledSearchReportsNothingUnconfirmed() throws {
         try write("a")
         try write("b")

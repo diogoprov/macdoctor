@@ -57,3 +57,6 @@
 
 ## 2026-12-28 10:58 America/Campo_Grande — sobras de apps no app
 - Novo `Sources/MacDoctorApp/LeftoversView.swift`; `Leftover.isSmall` no motor.
+
+## 2026-12-28 13:01 America/Campo_Grande — duplicados no app
+- Novo `Sources/MacDoctorApp/DuplicatesView.swift`; `DuplicateReport.narrowed` no motor.
