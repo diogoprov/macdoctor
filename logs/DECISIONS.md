@@ -331,3 +331,6 @@
 - **Fora da conta:** o código da linha de comando (`Sources/macdoctor`), que nenhum alvo de teste carrega e por isso não aparece no relatório.
 - **Só informativo:** o Codecov não reprova nem comenta pull requests, e uma falha dele não derruba o CI.
 - **Estado "WIP", não "Active":** o repostatus reserva "Active" para projetos com versão estável, e ainda não há versão publicada. Pelo mesmo motivo não há badge de versão nem de DOI.
+
+## 2026-12-30 15:52 America/Campo_Grande — M8: CodeQL ligado
+- Análise de segurança do GitHub na configuração padrão, para Swift e para os workflows. Fica nas configurações do repositório, sem arquivo no projeto.

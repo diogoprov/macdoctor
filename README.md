@@ -2,6 +2,7 @@
 
 [![Estado do projeto: em desenvolvimento, ainda sem versão pública](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
 [![CI](https://github.com/diogoprov/macdoctor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/diogoprov/macdoctor/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/diogoprov/macdoctor/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/diogoprov/macdoctor/actions/workflows/github-code-scanning/codeql)
 [![Cobertura dos testes](https://codecov.io/gh/diogoprov/macdoctor/graph/badge.svg?branch=main)](https://app.codecov.io/gh/diogoprov/macdoctor)
 [![macOS 13 ou mais recente](https://img.shields.io/badge/macOS-13%2B-blue?logo=apple)](Package.swift)
 [![Swift 5.9 ou mais recente](https://img.shields.io/badge/Swift-5.9%2B-F05138?logo=swift&logoColor=white)](Package.swift)
