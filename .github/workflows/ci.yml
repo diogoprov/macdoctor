@@ -19,4 +19,22 @@ jobs:
       - name: Build
         run: swift build
       - name: Testes
-        run: swift test
+        run: swift test --enable-code-coverage
+      # O número de pacotes de teste (.xctest) muda com a versão do Swift: junta todos.
+      - name: Relatório de cobertura
+        run: |
+          BIN="$(swift build --show-bin-path)"
+          OBJETOS=()
+          for teste in "$BIN"/*.xctest/Contents/MacOS/*; do
+            if [ -f "$teste" ]; then OBJETOS+=(-object "$teste"); fi
+          done
+          xcrun llvm-cov export -format=lcov -instr-profile "$BIN/codecov/default.profdata" \
+            -ignore-filename-regex='/(Tests|\.build)/' "${OBJETOS[@]}" > coverage.lcov
+          test -s coverage.lcov
+      # Se o Codecov estiver fora do ar, o CI não falha.
+      - name: Enviar ao Codecov
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          files: coverage.lcov
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}

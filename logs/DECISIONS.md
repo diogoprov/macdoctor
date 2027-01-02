@@ -325,3 +325,12 @@
 ## 2026-12-28 15:08 America/Campo_Grande — M6: acessibilidade concluída
 - O autor concluiu a revisão de duplicados com o VoiceOver ligado e ouviu o aviso "1 cópia na Lixeira", o ponto que faltava. O registro de ações confirma o envio.
 - **Fora do roteiro, e portanto não ouvidas:** as telas Arquivos frios, Sobras de apps, Limpeza e as boas-vindas.
+
+## 2026-12-30 15:49 America/Campo_Grande — M8: cobertura no Codecov e badges
+- **As telas SwiftUI entram na conta:** o total medido localmente foi 47% (motor e ações quase todos acima de 80%; telas em 0%, porque são conferidas à mão). Excluí-las daria um número maior, mas esconderia o que não tem teste.
+- **Fora da conta:** o código da linha de comando (`Sources/macdoctor`), que nenhum alvo de teste carrega e por isso não aparece no relatório.
+- **Só informativo:** o Codecov não reprova nem comenta pull requests, e uma falha dele não derruba o CI.
+- **Estado "WIP", não "Active":** o repostatus reserva "Active" para projetos com versão estável, e ainda não há versão publicada. Pelo mesmo motivo não há badge de versão nem de DOI.
+
+## 2026-12-30 15:52 America/Campo_Grande — M8: CodeQL ligado
+- Análise de segurança do GitHub na configuração padrão, para Swift e para os workflows. Fica nas configurações do repositório, sem arquivo no projeto.

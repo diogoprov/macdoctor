@@ -130,6 +130,7 @@ O OpenClaw roda no NAS e recebe os diagnósticos do Mac. Ele lê e resume; nunca
 - [x] `CONTRIBUTING.md` (regra nova exige fonte; sem código nem listas de apps comerciais)
 - [x] Modelos de issue e de pull request
 - [x] Documento de segurança (`SECURITY.md`); as decisões ficam em `logs/DECISIONS.md`
+- [x] Badges no README e cobertura dos testes no Codecov, enviada pelo CI
 
 ## Comparativo com apps similares
 
